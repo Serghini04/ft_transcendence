@@ -132,6 +132,7 @@ app.get("/", async () => {
 });
 
 const strongPassword = /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-={}[\]|\\:;"'<>,.?/]).{8,}$/;
+const emailPattern = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 const client = new OAuth2Client("917057465162-k81haa2us30sg6ddker0bu9gk4qigb9r.apps.googleusercontent.com");
 
@@ -413,6 +414,10 @@ app.post("/api/v1/auth/signup", async (request, reply) => {
   
       if (!name || !email || !password || !cpassword) {
         reply.status(400).send({ error: "All fields are required" });
+        return ;
+      }
+      if (!emailPattern.test(email)) {
+        reply.status(400).send({ error: "Invalid email format", code: "INVALID_EMAIL" });
         return ;
       }
       const isNameExist = db.prepare("SELECT * FROM users WHERE name = ?").get(name);

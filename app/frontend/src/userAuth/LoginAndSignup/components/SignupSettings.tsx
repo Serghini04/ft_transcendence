@@ -44,7 +44,7 @@ export default function SignuoSettings()
 		
 		setError({
 			name: (!name || data.code === "NAME_ALR_EXIST") ? true : false,
-			email: (!email || data.code === "EMAIL_ALR_EXIST") ? true : false,
+			email: (!email || data.code === "EMAIL_ALR_EXIST" || data.code === "INVALID_EMAIL") ? true : false,
 			password: (!password || data.code === "PASSWORD_NOT_STROMG") ? true : false,
 			cpassword: (!cpassword || data.code === "CPASSWORD_NOT_MATCHING") ? true : false
 		});
