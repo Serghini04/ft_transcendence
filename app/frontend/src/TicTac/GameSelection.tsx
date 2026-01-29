@@ -33,20 +33,21 @@ const GameSelection = () => {
   return (
    <div
     className={`
-          h-[calc(100vh-80px)]
+          min-h-[calc(100vh-5rem)]
+          max-h-[calc(100vh-5rem)]
           relative
           bg-[rgba(15,26,36,0.5)]
           md:rounded-tl-4xl
-          shadow-[inset_2px_0_0_0_#27445E,inset_0_2px_0_0_#27445E]
+          shadow-[inset_2px_0_0_0_#27445E,inset_0_2px_0_0_0_#27445E]
          flex
-         items-center
+         items-start
          justify-center
           transition-all
-          pt-50
+          pt-6 md:pt-10
           md:mt-20
           xl:ml-10
            
-          overflow-y-auto hide-scrollbar
+          overflow-y-auto styled-scrollbar
 
           ${isSidebarOpen ? "ml-20" : "ml-0"}
         `}   

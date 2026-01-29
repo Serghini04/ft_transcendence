@@ -191,7 +191,7 @@ export default function HeaderBar({ onMenuToggle }: { onMenuToggle: () => void }
 
           {/* Search Results Dropdown */}
           {showResults && (
-            <div className="absolute top-full mt-2 w-full bg-[rgba(15,26,36,0.98)] border border-[#27445E] rounded-xl shadow-2xl max-h-[400px] overflow-y-auto z-50">
+            <div className="absolute top-full mt-2 w-full bg-[rgba(15,26,36,0.98)] border border-[#27445E] rounded-xl shadow-2xl max-h-[400px] overflow-y-auto styled-scrollbar z-50">
               {isSearching ? (
                 <div className="p-4 text-center text-gray-400">Searching...</div>
               ) : searchResults.length === 0 ? (

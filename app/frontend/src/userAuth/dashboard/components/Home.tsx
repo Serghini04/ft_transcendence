@@ -108,7 +108,7 @@ export default function Home() {
       md:shadow-[inset_2px_0_0_0_#27445E,inset_0_2px_0_0_0_#27445E]
       overflow-y-auto
       overflow-x-hidden
-      scrollbar-none
+      styled-scrollbar
   "
   >
     <div className="w-full flex flex-col gap-[2vw] pt-[1vw] px-[1vw] md:px-[1.5vw] xl:pr-[3vw] items-center xl:items-start">

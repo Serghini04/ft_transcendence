@@ -198,27 +198,28 @@ const isPlayersTurn = isOnline ? currentGame?.currentTurn === playerSymbol : tru
     return (
     <div
       className={`
-         h-[calc(100vh-80px)]
+         min-h-[calc(100vh-5rem)]
+         max-h-[calc(100vh-5rem)]
           relative
           bg-[rgba(15,26,36,0.5)]
           md:rounded-tl-4xl
-          shadow-[inset_2px_0_0_0_#27445E,inset_0_2px_0_0_#27445E]
+          shadow-[inset_2px_0_0_0_#27445E,inset_0_2px_0_0_0_#27445E]
          flex
-         items-center
+         items-start
          justify-center
           transition-all
-          pt-50
+          pt-6 md:pt-10
           md:mt-20
           xl:ml-10
            
-          overflow-y-auto hide-scrollbar
+          overflow-y-auto styled-scrollbar
 
           ${isSidebarOpen ? "ml-20" : "ml-0"}
       `}
       >
       <div className="flex flex-col items-center justify-center max-h-screen text-white p-4 pb-24 ">
 
-        <div className="relative z-10 w-full max-w-md hide-scrollbar">
+        <div className="relative z-10 w-full max-w-md">
           <div className="backdrop-blur-xl p-8 rounded-3xl border-2 border-cyan-400/30  overflow-hidden " >
   
             <div className="text-center mb-6">
@@ -342,19 +343,21 @@ const isPlayersTurn = isOnline ? currentGame?.currentTurn === playerSymbol : tru
     // her
   <div
   className={`
-    h-[calc(100vh-80px)]
+    min-h-[calc(100vh-5rem)]
+    max-h-[calc(100vh-5rem)]
     relative
     bg-[rgba(15,26,36,0.5)]
     md:rounded-tl-4xl
-    shadow-[inset_2px_0_0_0_#27445E,inset_0_2px_0_0_#27445E]
+    shadow-[inset_2px_0_0_0_#27445E,inset_0_2px_0_0_0_#27445E]
   flex
-  items-center
+  items-start
   justify-center
     transition-all
+    pt-6 md:pt-10
     md:mt-20
     xl:ml-10
     
-    overflow-y-auto hide-scrollbar
+    overflow-y-auto styled-scrollbar
 
     ${isSidebarOpen ? "ml-20" : "ml-0"}
 `}
