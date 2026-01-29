@@ -25,7 +25,6 @@ export default function OtpInput() {
             const data = await res.json();
             setToken(data.accessToken);
             setUser(data.user);
-            // console.error("OTP verification successful:", data);
             navigate("/home");
         }
         else if (otpString === otpOriginal && flag === "login") {

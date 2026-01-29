@@ -72,26 +72,6 @@ export default function Home() {
     
     return () => clearInterval(interval);
   }, [user.id, token]);
-
-  // const navigate = useNavigate();
-  // const { token, setToken } = UseTokenStore();
-
-  // useEffect(() => {
-  //   async function check() {
-  //     const result = await isValidToken(token);
-  //     if (!result.valid)wins={pingPongStats.wins} 
-  //     {
-  //       navigate("/auth");
-  //     }
-      
-  //     if (result.newToken) {
-  //       setToken(result.newToken);
-  //     }
-  //   }
-
-  //   check();
-  // }, [token, navigate]);
-  
     return (
   <div
     className="

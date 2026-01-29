@@ -39,7 +39,6 @@ export default function SignuoSettings()
 		
 		
 		setErrorMsg(data.error);
-		console.log(data);
 		
 		
 		setError({
@@ -51,18 +50,13 @@ export default function SignuoSettings()
 		if (data.code === "USER_ADDED_SUCCESS")
 		{
 			// set token
-			// setToken(data.AccessToken);
 			// set user info
-			console.log("USER: ", data.user);
 			setUser({id: data.user.id, name: name, email: email});
-			// set otp
 			setFlag("signup");
 			setOtpOriginal(data.otp);
 			setOtpFlag(true);
-			// navigate("/home");
-			// <OtpInput onChange={setOtp}/>;
-			console.log("Signup successful:", data);
 		}
+		console.log(data);
 		
 	};
 	return (

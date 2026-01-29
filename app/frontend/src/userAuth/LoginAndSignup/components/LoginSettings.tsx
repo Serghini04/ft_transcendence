@@ -28,18 +28,15 @@ export default function LoginSettings()
 			credentials: "include"
 		});
 		const data = await res.json();
-		console.log(data);
 		if (data.code === "USER_ADDED_SUCCESS")
 		{
 			// set token
 			// set user info
 			setUser({id: data.user.id, name: data.user.name, email: data.user.email});
-			// set otp
 			setFlag("login");
 			setOtpOriginal(data.otp);
 			setOtpFlag(true);
-			// navigate("/home");
-			// console.log("login successful:", data);
+			console.log(data);
 		}
 		else if (data.code)
 			setErrorMsg(data.error);

@@ -459,7 +459,7 @@ echo "  - Debug log: docker exec frontend tail -20 /var/log/modsec/debug.log"
 echo ""
 
 if [ $FAILED -eq 0 ]; then
-    echo -e "${GREEN}🎉 All critical security tests passed! WAF is working correctly.${NC}"
+    echo -e "${GREEN} All critical security tests passed! WAF is working correctly.${NC}"
     exit 0
 else
     echo -e "${RED}⚠️  Some attacks were not blocked. Review WAF configuration.${NC}"

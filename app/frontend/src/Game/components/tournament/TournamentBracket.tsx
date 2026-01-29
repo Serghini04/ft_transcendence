@@ -74,18 +74,6 @@ export default function TournamentBracket({
           onStatusChange(response.data.tournament.status);
         }
         
-        console.log('📊 Tournament data:', {
-          status: response.data.tournament.status,
-          players: participantPlayers.length,
-          matches: response.data.matches?.length || 0,
-          matchDetails: response.data.matches?.map(m => ({
-            round: m.round,
-            pos: m.position,
-            p1: m.player1_id,
-            p2: m.player2_id,
-            winner: m.winner_id
-          }))
-        });
         
         setError(null);
       } catch (err) {
@@ -116,7 +104,6 @@ export default function TournamentBracket({
         selectedFriendId
       );
       
-      console.log('✅ Invited friend:', response);
       
       // Close modal and reset
       setShowInviteModal(false);
@@ -129,16 +116,14 @@ export default function TournamentBracket({
     }
   };
   
-  // Open invite modal when clicking on +
+  // Open invite modal
   const handlePlusClick = async () => {
     if (tournamentStatus !== 'waiting' || creatorId !== user.id.toString()) {
-      return; // Only creator can invite while waiting
+      return;
     }
     
-    // Fetch friends
     try {
       const response = await tournamentAPI.getUserFriends(user.id.toString());
-      // Filter out friends who already joined
       const joinedUserIds = new Set(players.map(p => p.id));
       const availableFriends = response.friends.filter(f => !joinedUserIds.has(f.id));
       setFriends(availableFriends);
@@ -149,17 +134,9 @@ export default function TournamentBracket({
     }
   };
 
-  // When tournament starts, find user's first match and opponent
   useEffect(() => {
-    console.log('🔍 Checking for match:', {
-      tournamentStatus,
-      matchesLength: matches.length,
-      playersLength: players.length,
-      userId: user.id.toString()
-    });
 
     if (tournamentStatus === 'in_progress' && matches.length > 0 && players.length > 0) {
-      console.log('📋 All matches:', matches);
       
       // Find user's next unplayed match (any round)
       const currentMatch = matches.find(match => {
@@ -167,21 +144,9 @@ export default function TournamentBracket({
         const isNotCompleted = !match.winner_id;
         const bothPlayersReady = match.player1_id && match.player2_id;
         
-        console.log(`🔍 Match check - Round ${match.round}, Pos ${match.position}:`, {
-          matchId: match.id,
-          player1: match.player1_id,
-          player2: match.player2_id,
-          winner: match.winner_id,
-          isUserInMatch,
-          isNotCompleted,
-          bothPlayersReady,
-          willMatch: isUserInMatch && isNotCompleted && bothPlayersReady
-        });
-        
         return isUserInMatch && isNotCompleted && bothPlayersReady;
       });
 
-      console.log('🎯 Found user match:', currentMatch);
 
       if (currentMatch) {
         setUserMatch(currentMatch);
@@ -191,32 +156,25 @@ export default function TournamentBracket({
           ? currentMatch.player2_id 
           : currentMatch.player1_id;
         
-        console.log('👤 Looking for opponent ID:', opponentId);
-        console.log('👥 All players:', players);
         
         const opponentPlayer = players.find(p => p.id === opponentId);
-        console.log('🎮 Found opponent:', opponentPlayer);
         
         if (opponentPlayer) {
           setOpponent(opponentPlayer);
         }
         
-        console.log('🎮 Tournament started! Your match:', currentMatch);
       } else {
-        console.log('❌ No match found for user');
         setUserMatch(null);
         setOpponent(null);
       }
     }
   }, [tournamentStatus, matches, players, user.id]);
 
-  // Helper function to get player by ID
   const getPlayerById = (playerId: string | null): Player | undefined => {
     if (!playerId) return undefined;
     return players.find(p => p.id === playerId);
   };
 
-  // Helper function to get match by round and position
   const getMatch = (round: number, position: number) => {
     return matches.find(m => m.round === round && m.position === position);
   };
@@ -244,18 +202,11 @@ export default function TournamentBracket({
       });
     }
     round1Matches = virtualMatches;
-    console.log('🎨 Created virtual matches for waiting phase:', virtualMatches);
   }
   
   // Get Round 2 matches (semifinals for 8-player, finals for 4-player)
   const round2Matches = matches.filter(m => m.round === 2).sort((a, b) => a.position - b.position);
-  
-  console.log('🎯 Round 2 matches array:', round2Matches.map(m => ({
-    id: m.id,
-    p1: m.player1_id,
-    p2: m.player2_id,
-    winner: m.winner_id
-  })));
+
   
   // Get Round 3 match (finals for 8-player)
   const round3Match = matches.find(m => m.round === 3);
@@ -266,31 +217,18 @@ export default function TournamentBracket({
   let champion: Player | undefined;
 
   if (maxPlayers === 4) {
-    // For 4-player: Round 2 is the final
     const finalMatch = round2Matches[0];
-    console.log('🏆 4-Player Finals - Round 2 match:', {
-      exists: !!finalMatch,
-      p1_id: finalMatch?.player1_id,
-      p2_id: finalMatch?.player2_id,
-      winner_id: finalMatch?.winner_id
-    });
     
     if (finalMatch) {
       leftFinalist = getPlayerById(finalMatch.player1_id);
       rightFinalist = getPlayerById(finalMatch.player2_id);
     }
-    
-    console.log('�🏆 Finalists found:', {
-      left: leftFinalist?.name || 'TBD',
-      right: rightFinalist?.name || 'TBD'
-    });
+
     
     if (finalMatch && finalMatch.winner_id) {
       champion = getPlayerById(finalMatch.winner_id);
-      console.log('🏆 Champion:', champion?.name || 'NOT FOUND');
     }
   } else if (maxPlayers === 8) {
-    // For 8-player: Round 3 is the final
     if (round3Match) {
       leftFinalist = getPlayerById(round3Match.player1_id);
       rightFinalist = getPlayerById(round3Match.player2_id);
@@ -356,18 +294,9 @@ export default function TournamentBracket({
 
   // Render a single match for Round 2 (Semifinals)
   const renderRound2 = (match?: any, direction: 'right' | 'left' = 'right') => {
-    console.log('🎨 Rendering Round 2 match:', {
-      match,
-      player1_id: match?.player1_id,
-      player2_id: match?.player2_id,
-      playersArray: players.map(p => ({ id: p.id, name: p.name }))
-    });
     const player1 = match ? getPlayerById(match.player1_id) : undefined;
     const player2 = match ? getPlayerById(match.player2_id) : undefined;
-    console.log('🎨 Round 2 players found:', {
-      player1: player1?.name || 'NOT FOUND',
-      player2: player2?.name || 'NOT FOUND'
-    });
+    
     
     return (
       <>
@@ -566,7 +495,6 @@ export default function TournamentBracket({
                   </div>
                   <button
                     onClick={() => {
-                      console.log('Starting tournament match:', userMatch);
                       navigate('/game/tournament-match', { 
                         state: { 
                           tournamentId,

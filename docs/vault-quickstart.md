@@ -235,7 +235,7 @@ async function initializeService() {
   const KAFKA_BROKER = kafkaConfig.broker;
 
   // Now use these secrets in your application
-  console.log('✅ All secrets loaded from Vault');
+  console.log(' All secrets loaded from Vault');
   
   // Return config object
   return {
@@ -598,4 +598,4 @@ You've successfully integrated Vault when:
 ✅ Regular backups automated
 ✅ Vault unseals automatically on restart
 
-**Congratulations! Your secrets are now securely managed! 🎉**
+**Congratulations! Your secrets are now securely managed! **

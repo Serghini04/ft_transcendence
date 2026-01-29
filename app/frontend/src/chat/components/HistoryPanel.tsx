@@ -21,7 +21,6 @@ export default function HistoryPanel({historyPanelId, isHistoryOpen, toggleHisto
       const fetchMatchHistory = async () => {
         if (!selectedContact || !user || !token) return;
         
-        console.log('Fetching match history:', { userId: user.id, opponentId: selectedContact.user.id });
         
         setLoading(true);
         try {
@@ -36,7 +35,6 @@ export default function HistoryPanel({historyPanelId, isHistoryOpen, toggleHisto
           
           if (response.ok) {
             const data = await response.json();
-            console.log('Match history data:', data);
             setMatches(data.matches || []);
           } else {
             const errorData = await response.json().catch(() => ({}));
@@ -175,7 +173,6 @@ export default function HistoryPanel({historyPanelId, isHistoryOpen, toggleHisto
                 }
                 
                 setChallengeStatus('sending');
-                console.log('Sending challenge to user ID:', selectedContact.user.id);
                 
                 try {
                   const response = await fetch('http://localhost:8080/api/v1/game/challenge', {

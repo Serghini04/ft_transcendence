@@ -28,18 +28,18 @@ const rankGradient: Record<Rank, string> = {
 };
 
 export default function ProfileCard(props: PlayerStatsProps) {
-  let rank: Rank; // Example rank, this would be dynamic in a real app
+  let rank: Rank; 
   let total = props.wins + props.losses;
   let winRate = total > 0 ? (props.wins / total) * 100 : 0;
   const level = (1 + (total * 0.02) + (props.wins * 0.03)).toFixed(1);
   switch (true) {
-    case (winRate < 70): // Replace with actual condition for bronze
+    case (winRate < 70):
       rank = "bronze";
       break;
-    case (winRate < 80 ): // Replace with actual condition for silver
+    case (winRate < 80 ):
       rank = "silver";
       break;
-    case (winRate < 90): // Replace with actual condition for gold
+    case (winRate < 90):
       rank = "gold";
       break;
     default:
@@ -47,12 +47,6 @@ export default function ProfileCard(props: PlayerStatsProps) {
   }
 
   return (
-    // <motion.div
-    //   initial={{ opacity: 0, y: 30 }}
-    //   animate={{ opacity: 1, y: 0 }}
-    //   transition={{ duration: 0.6 }}
-    //   className="flex justify-center items-center" //left-1/2 -translate-x-1/2
-    // >
         <div className="
   w-full
   mx-auto
@@ -206,6 +200,5 @@ export default function ProfileCard(props: PlayerStatsProps) {
   </div>
 </div>
 
-    // </motion.div>
   );
 }

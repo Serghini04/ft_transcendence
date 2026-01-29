@@ -21,7 +21,7 @@ async function run(): Promise<void> {
     fromBeginning: true,
   });
 
-  console.log('✅ Kafka consumer connected. Waiting for messages...');
+  console.log('Kafka consumer connected. Waiting for messages...');
 
   await consumer.run({
     eachMessage: async ({
@@ -29,7 +29,7 @@ async function run(): Promise<void> {
       partition,
       message,
     }: EachMessagePayload) => {
-      console.log('📩 Message received');
+      console.log('Message received');
       console.log({
         topic,
         partition,
@@ -43,6 +43,6 @@ async function run(): Promise<void> {
 }
 
 run().catch((err) => {
-  console.error('❌ Consumer error:', err);
+  console.error('Consumer error:', err);
   process.exit(1);
 });

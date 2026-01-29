@@ -17,56 +17,38 @@ export default function Tournament() {
   const [error, setError] = useState<string | null>(null);
   const [justCreatedTournament, setJustCreatedTournament] = useState(false);
 
-  // Check if returning from a tournament match OR if user reloaded while viewing a bracket
   useEffect(() => {
     const openTournamentId = (location.state as any)?.openTournamentId;
     const storedTournamentId = localStorage.getItem('currentTournamentId');
     
-    console.log('🔍 Checking tournament to open:', {
-      locationState: openTournamentId,
-      localStorage: storedTournamentId
-    });
     
-    // Prioritize location.state (from navigation), fallback to localStorage (from reload)
     const tournamentIdToOpen = openTournamentId || storedTournamentId;
     
     if (tournamentIdToOpen) {
-      console.log('🏆 Opening tournament:', tournamentIdToOpen);
       
-      // Set flag to prevent deletion check during tournament fetch
       setJustCreatedTournament(true);
       
-      // Find and open the tournament by fetching it directly (works for completed tournaments too)
       const findAndOpenTournament = async () => {
         try {
-          // First try to get the specific tournament bracket (includes completed tournaments)
           const bracketResponse = await tournamentAPI.getTournamentBracket(tournamentIdToOpen);
-          console.log('🎯 Found tournament from bracket API:', bracketResponse);
           
           if (bracketResponse && bracketResponse.data && bracketResponse.data.tournament) {
             setCreatedTournament(bracketResponse.data.tournament);
             setShowBracket(true);
-            console.log('✅ Bracket opened for tournament:', bracketResponse.data.tournament.id);
           } else {
-            // Fallback: try getting from tournaments list
             const response = await tournamentAPI.getTournaments();
-            console.log('📋 All tournaments:', response.tournaments);
             const tournament = response.tournaments.find(t => t.id === tournamentIdToOpen);
-            console.log('🎯 Found tournament from list:', tournament);
             
             if (tournament) {
               setCreatedTournament(tournament);
               setShowBracket(true);
-              console.log('✅ Bracket opened for tournament:', tournament.id);
             } else {
-              console.error('❌ Tournament not found:', tournamentIdToOpen);
-              // Clear localStorage if tournament no longer exists
+              console.error('Tournament not found:', tournamentIdToOpen);
               localStorage.removeItem('currentTournamentId');
             }
           }
         } catch (err) {
           console.error('Failed to open tournament:', err);
-          // Clear localStorage on error
           localStorage.removeItem('currentTournamentId');
         }
       };
@@ -74,63 +56,40 @@ export default function Tournament() {
     }
   }, [location.state]);
 
-  // Wrap fetchTournaments in useCallback to prevent unnecessary re-renders
   const fetchTournaments = useCallback(async (showLoadingSpinner = true) => {
     try {
-      console.log('🔄 Fetching tournaments...', { showLoadingSpinner, timestamp: new Date().toISOString() });
       if (showLoadingSpinner) {
         setLoading(true);
       }
       const response = await tournamentAPI.getTournaments();
-      console.log('✅ Tournaments fetched:', response.tournaments.length, 'tournaments');
       setTournaments(response.tournaments);
       setError(null);
     } catch (err) {
-      console.error('❌ Error fetching tournaments:', err);
+      console.error('Error fetching tournaments:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch tournaments');
     } finally {
       if (showLoadingSpinner) {
         setLoading(false);
       }
     }
-  }, []); // Empty deps - this function doesn't depend on any props/state
+  }, []);
 
-  // Fetch tournaments on component mount and set up polling
   useEffect(() => {
-    console.log('🚀 Tournament polling started, showBracket:', showBracket);
-    fetchTournaments(true); // Show loading on first fetch
+    fetchTournaments(true);
 
-    // Poll for tournament updates every 3 seconds (always - to detect deleted tournaments)
     const pollInterval = setInterval(() => {
-      console.log('⏰ Poll tick, showBracket:', showBracket);
-      fetchTournaments(false); // Always fetch, but never show loading spinner
+      fetchTournaments(false);
     }, 3000);
 
-    // Cleanup interval on unmount
     return () => {
-      console.log('🛑 Tournament polling stopped');
       clearInterval(pollInterval);
     };
-  }, [showBracket, fetchTournaments]); // Include fetchTournaments in deps
+  }, [showBracket, fetchTournaments]);
 
-  // Detect if the current tournament was deleted by another user
   useEffect(() => {
     if (showBracket && createdTournament && !justCreatedTournament) {
-      // Check if the current tournament still exists in the tournament list
       const tournamentInList = tournaments.find(t => t.id === createdTournament.id);
       
-      console.log('🔍 Deletion check:', {
-        showBracket,
-        createdTournamentId: createdTournament.id,
-        justCreatedTournament,
-        tournamentExists: !!tournamentInList,
-        currentStatus: createdTournament.status,
-        listStatus: tournamentInList?.status,
-        tournamentsCount: tournaments.length,
-        tournamentIds: tournaments.map(t => t.id)
-      });
-      
-      // Don't close the bracket if tournament is in_progress or completed - we want players to see results
       const isInProgressOrCompleted = 
         createdTournament.status === 'in_progress' || 
         createdTournament.status === 'completed' ||
@@ -138,39 +97,30 @@ export default function Tournament() {
         tournamentInList?.status === 'completed';
       
       if (!tournamentInList && !isInProgressOrCompleted && tournaments.length >= 0) {
-        // Tournament was deleted before it started - notify user and return to list
-        console.log('🚨 Tournament was deleted by creator');
         setError('This tournament has been cancelled by the creator');
         setShowBracket(false);
         setCreatedTournament(null);
         
-        // Clear localStorage when tournament is deleted
         localStorage.removeItem('currentTournamentId');
         
-        // Clear error after 5 seconds
         setTimeout(() => setError(null), 5000);
       } else if (tournamentInList && tournamentInList.status === 'completed' && createdTournament.status !== 'completed') {
-        // Update tournament status to completed if it changed
-        console.log('🏆 Tournament completed! Updating status...');
         setCreatedTournament({ ...createdTournament, status: 'completed' });
       }
     }
   }, [tournaments, showBracket, createdTournament, justCreatedTournament]);
 
-  // Reset the justCreatedTournament flag after a short delay
   useEffect(() => {
     if (justCreatedTournament) {
       const timer = setTimeout(() => {
-        console.log('⏰ Resetting justCreatedTournament flag');
         setJustCreatedTournament(false);
-      }, 1000); // Wait 1 second before resetting
+      }, 1000);
       
       return () => clearTimeout(timer);
     }
   }, [justCreatedTournament]);
 
   const handleCreateTournament = async () => {
-    console.log('🏆 Creating tournament:', tournamentName, numberOfPlayers);
     if (!tournamentName.trim()) {
       setError('Please enter a tournament name');
       return;
@@ -190,16 +140,12 @@ export default function Tournament() {
       setCreatedTournament(response.tournament);
       setShowBracket(true);
       
-      // Store tournament ID in localStorage for reload persistence
       localStorage.setItem('currentTournamentId', response.tournament.id);
       
-      // Set flag BEFORE fetch to prevent false deletion detection
       setJustCreatedTournament(true);
       
-      // Refresh tournament list
       await fetchTournaments();
       
-      // Reset form
       setTournamentName('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create tournament');
@@ -220,19 +166,15 @@ export default function Tournament() {
         user.name || 'Player'
       );
 
-      // Find the tournament the user just joined
       const joinedTournament = tournaments.find(t => t.id === tournamentId);
       
       if (joinedTournament) {
-        // Set the tournament and show the bracket
         setCreatedTournament(joinedTournament);
         setShowBracket(true);
         
-        // Store tournament ID in localStorage for reload persistence
         localStorage.setItem('currentTournamentId', tournamentId);
       }
       
-      // Refresh tournament list
       await fetchTournaments();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to join tournament');
@@ -251,14 +193,11 @@ export default function Tournament() {
 
       const isCreator = createdTournament.creator_id === user.id.toString();
 
-      // If tournament is completed, just close the bracket (no API calls)
       if (createdTournament.status === 'completed') {
-        console.log('🏁 Tournament completed, returning to lobby');
         setShowBracket(false);
         setCreatedTournament(null);
         setTournamentName('');
         
-        // Clear localStorage when leaving bracket
         localStorage.removeItem('currentTournamentId');
         
         await fetchTournaments();
@@ -266,9 +205,7 @@ export default function Tournament() {
         return;
       }
 
-      // If tournament is in_progress, allow leaving (with forfeit consequence)
       if (createdTournament.status === 'in_progress') {
-        console.log('🚪 Leaving active tournament (forfeit if still in competition)');
         await tournamentAPI.leaveTournament(
           createdTournament.id,
           user.id.toString()
@@ -278,7 +215,6 @@ export default function Tournament() {
         setCreatedTournament(null);
         setTournamentName('');
         
-        // Clear localStorage when leaving bracket
         localStorage.removeItem('currentTournamentId');
         
         await fetchTournaments();
@@ -286,32 +222,24 @@ export default function Tournament() {
         return;
       }
 
-      // Tournament is in 'waiting' status - allow cancel/leave
       if (isCreator) {
-        // Creator can cancel (delete) tournament only in waiting status
-        console.log('🗑️ Canceling tournament (waiting status)');
         await tournamentAPI.deleteTournament(
           createdTournament.id,
           user.id.toString()
         );
       } else {
-        // Participant can leave tournament in waiting status
-        console.log('👋 Leaving tournament (waiting status)');
         await tournamentAPI.leaveTournament(
           createdTournament.id,
           user.id.toString()
         );
       }
 
-      // Reset state and return to tournament list
       setShowBracket(false);
       setCreatedTournament(null);
       setTournamentName('');
       
-      // Clear localStorage when leaving bracket
       localStorage.removeItem('currentTournamentId');
       
-      // Refresh tournament list
       await fetchTournaments();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to cancel tournament');
@@ -321,15 +249,12 @@ export default function Tournament() {
     }
   };
 
-  // Callback to update tournament status when bracket detects changes
   const handleTournamentStatusChange = (newStatus: string) => {
     if (createdTournament && createdTournament.status !== newStatus) {
-      console.log(`🔄 Tournament status changed: ${createdTournament.status} → ${newStatus}`);
       setCreatedTournament({ ...createdTournament, status: newStatus as 'waiting' | 'in_progress' | 'completed' });
     }
   };
 
-  // If bracket view is active, show the bracket
   if (showBracket && createdTournament) {
     return (
       <TournamentBracket

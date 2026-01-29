@@ -47,36 +47,3 @@ db.exec(`
     FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
   );
 `);
-
-// const relationshipsInsert = db.prepare(`
-//   INSERT INTO relationships (user1_id, user2_id, type) VALUES (?, ?, ?)
-// `);
-
-// const userInsert = db.prepare(`
-//   INSERT OR IGNORE INTO users (id, full_name, avatar_url, bg_photo_url, bio, profileVisibility, showNotifications) VALUES (?, ?, ?, ?, ?, ?, ?)
-// `);
-
-// const messageInsert = db.prepare(`
-//   INSERT INTO messages (sender_id, received_id, text) VALUES (?, ?, ?)
-// `);
-
-// userInsert.run(1, "Mehdi Serghini", "meserghi", "online");
-// userInsert.run(2, "King Ana", "king", "online");
-
-// relationshipsInsert.run(1, 2, 'friend');
-
-// messageInsert.run(1, 2, "hey, king!");
-// messageInsert.run(2, 1, "hey, Mehdi!");
-// messageInsert.run(2, 1, "how are you?");
-// messageInsert.run(1, 2, "I'm fine");
-
-// Seed users (will be synced from Kafka in production)
-// userInsert.run(1, "User 1", "", "", "Bio for User 1", 1, 1);
-// userInsert.run(2, "User 2", "", "", "Bio for User 2", 1, 1);
-// userInsert.run(3, "User 3", "", "", "Bio for User 3", 1, 1);
-// userInsert.run(4, "User 4", "", "", "Bio for User 4", 1, 1);
-
-// // Make user1 friends with all other users
-// relationshipsInsert.run(1, 2, 'friend');
-// relationshipsInsert.run(1, 3, 'friend');
-// relationshipsInsert.run(1, 4, 'friend');

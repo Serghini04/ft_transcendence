@@ -67,7 +67,7 @@ export default function WeeklyLevel({ played = 0, wins = 0, losses = 0 }: Weekly
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(now.getDate() - 7);
 
-    // 🟠 PingPong - count wins and total games per day
+    // count wins and total games per day
     pingPongData.games?.forEach((game: GameData) => {
       const date = new Date(game.created_at);
       if (date >= sevenDaysAgo) {
@@ -79,14 +79,12 @@ export default function WeeklyLevel({ played = 0, wins = 0, losses = 0 }: Weekly
       }
     });
 
-    // 🔵 TicTacToe - calculate win percentage from aggregate stats
+    // TicTacToe: calculate win percentage from aggregate stats
     if (ticTacData.wins && ticTacData.total_games) {
       const winRate = (ticTacData.wins / ticTacData.total_games) * 100;
       ticTacWinsPerDay[now.getDay()] = winRate;
     }
     
-    console.log("🟦 TIC TAC RAW DATA:", ticTacData);
-    console.log("🟦 TIC TAC WINS PER DAY:", ticTacWinsPerDay);
 
     // Calculate win percentages for each day
     const calculateWinRate = (wins: number, total: number) => 
@@ -101,16 +99,14 @@ export default function WeeklyLevel({ played = 0, wins = 0, losses = 0 }: Weekly
       { day: "Fri", pingPongWins: calculateWinRate(pingPongWinsPerDay[5], pingPongTotalPerDay[5]), ticTacWins: ticTacWinsPerDay[5] },
       { day: "Sat", pingPongWins: calculateWinRate(pingPongWinsPerDay[6], pingPongTotalPerDay[6]), ticTacWins: ticTacWinsPerDay[6] },
     ]);
-      console.log("------------------->", weeklyData);
   } catch (err) {
-    console.error("❌ Weekly stats error:", err);
+    console.error("Weekly stats error:", err);
   }
 }
     
     fetchWeeklyWins();
   }, [user.id, token]);
 
-  console.log("📊 Rendering WeeklyLevel - data:", weeklyData);
 
   return (
     <div className="w-full xl:w-[35vw] xl:min-h-[clamp(35vw,42vw,50vw)] xl:mt-[-6vw] ml-6">

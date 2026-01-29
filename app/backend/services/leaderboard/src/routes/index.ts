@@ -110,7 +110,6 @@ export async function leaderboardRoutes(app: FastifyInstance) {
     return { games, count: games.length };
   });
 
-  // ==================== TicTacToe Routes ====================
 
   // Get TicTacToe leaderboard
   app.get("/api/v1/leaderboard/tictactoe", async (request, reply) => {
@@ -133,7 +132,6 @@ export async function leaderboardRoutes(app: FastifyInstance) {
     return { leaderboard: leaderboardWithUsernames };
   });
 
-  // Get TicTacToe player stats
   app.get("/api/v1/leaderboard/tictactoe/player/:userId", async (request, reply) => {
     const { userId } = request.params as { userId: string };
     const stats = getTicTacToePlayerStats(userId);

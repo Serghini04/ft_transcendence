@@ -10,7 +10,7 @@ const producer = kafka.producer();
 async function sendUserCreatedEvent() {
   try {
     await producer.connect();
-    console.log('✅ Producer connected');
+    console.log(' Producer connected');
     
     const userId = `test-user-${Date.now()}`;
     const event = {
@@ -30,7 +30,7 @@ async function sendUserCreatedEvent() {
       ]
     });
     
-    console.log('✅ User-created event sent:', event);
+    console.log(' User-created event sent:', event);
     
     // Wait a bit, then send update
     await new Promise(resolve => setTimeout(resolve, 2000));
@@ -51,12 +51,12 @@ async function sendUserCreatedEvent() {
       ]
     });
     
-    console.log('✅ User-updated event sent:', updateEvent);
+    console.log(' User-updated event sent:', updateEvent);
     
     await producer.disconnect();
-    console.log('✅ Producer disconnected');
+    console.log(' Producer disconnected');
   } catch (error) {
-    console.error('❌ Error:', error);
+    console.error('Error:', error);
   }
 }
 

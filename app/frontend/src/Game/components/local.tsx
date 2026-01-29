@@ -2,7 +2,6 @@ import { useState, useEffect, useRef} from "react";
 import heisenbergImg from "../../assets/images/heisenberg.jpeg";
 import jesseImg from "../../assets/images/jesse.jpeg";
 
-// Define SpeedType for use in speedMultiplier and related code
 type SpeedType = "Slow" | "Normal" | "Fast";
 import { useLocation } from "react-router-dom";
 
@@ -32,7 +31,6 @@ export default function Local() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const loopRef = useRef< () => void>(() => {});
 
-  // Game options from navigation state 
   const location = useLocation();
   const { map = "Classic", powerUps = false, speed = "Normal" } = location.state || {};
   type MapType = "Classic" | "Desert" | "Chemistry";
@@ -68,7 +66,6 @@ export default function Local() {
     return () => clearInterval(timer);
   }, []);
 
-  // Detect scrren size to switch the layout
   useEffect(() => {
     const handleResize = () => setIsVertical(window.innerWidth < 900);
     handleResize();
@@ -95,7 +92,6 @@ export default function Local() {
     winnerRef.current = null;
     setTime(0);
 
-    // restart loop
     if (loopRef.current) {
       requestAnimationFrame(loopRef.current);
     }
@@ -198,15 +194,12 @@ export default function Local() {
       const leftPaddle = paddle1Ref.current;
       const rightPaddle = paddle2Ref.current;
 
-      // Clear canvas
       ctx.clearRect(0, 0, width, height);
 
-      // Background
       ctx.fillStyle = "rgba(0,0,0,0.8)";
       ctx.fillRect(0, 0, width, height);
 
 
-      // Center dashed line
       if (isVertical)
       {
         ctx.strokeStyle = "rgba(255,255,255,0.7)";
@@ -226,13 +219,11 @@ export default function Local() {
         ctx.stroke();
       }
 
-      // Ball
       ctx.fillStyle = theme.color;
       ctx.beginPath();
       ctx.arc(ball.x, ball.y, ball.size, 0, Math.PI * 2);
       ctx.fill();
 
-      // Paddles
       ctx.fillStyle = theme.color;
       ctx.beginPath();
       ctx.roundRect(leftPaddle.x, leftPaddle.y, leftPaddle.width, leftPaddle.height, 8);
@@ -242,7 +233,6 @@ export default function Local() {
       ctx.roundRect(rightPaddle.x, rightPaddle.y, rightPaddle.width, rightPaddle.height, 8);
       ctx.fill();
 
-      //Draw power-up paddle
       if (powerUps && powerUpRef.current.visible) {
         ctx.save();
 
@@ -258,7 +248,7 @@ export default function Local() {
         ctx.roundRect(powerUpRef.current.x, powerUpRef.current.y, powerUpRef.current.width, powerUpRef.current.height, 6);
         ctx.fill();
 
-        ctx.restore(); // restore globalAlpha, shadows, etc.
+        ctx.restore();
       }
 
     };
@@ -271,26 +261,24 @@ export default function Local() {
       if (!ball.visible) return;
       if (isVertical)
       {
-        // Move paddles horizontally 
         if (keysPressed["a"]) leftPaddle.x -= leftPaddle.speed;
         if (keysPressed["d"]) leftPaddle.x += leftPaddle.speed;
         if (keysPressed["arrowleft"]) rightPaddle.x -= rightPaddle.speed;
         if (keysPressed["arrowright"]) rightPaddle.x += rightPaddle.speed;
 
-        // Prevent paddles from going outside canvas
+        // protect paddles from going outside canvas
         leftPaddle.x = Math.max(0, Math.min(width - leftPaddle.width, leftPaddle.x));
         rightPaddle.x = Math.max(0, Math.min(width - rightPaddle.width, rightPaddle.x));
         
       }
       else
       {
-        // Move paddles vertically
         if (keysPressed["w"]) leftPaddle.y -= leftPaddle.speed;
         if (keysPressed["s"]) leftPaddle.y += leftPaddle.speed;
         if (keysPressed["arrowup"]) rightPaddle.y -= rightPaddle.speed;
         if (keysPressed["arrowdown"]) rightPaddle.y += rightPaddle.speed;
         
-        // Prevent paddles from going outside canvas
+        // protect paddles from going outside canvas
         leftPaddle.y = Math.max(0, Math.min(height - leftPaddle.height, leftPaddle.y));
         rightPaddle.y = Math.max(0, Math.min(height - rightPaddle.height, rightPaddle.y));
       }
@@ -300,12 +288,11 @@ export default function Local() {
 
       if (isVertical)
       {
-        // Bounce off left/right
         if (ball.x - ball.size < 0 || ball.x + ball.size > width) {
           ball.dx *= -1;
         }
 
-        // Paddle collisions
+        // ball hits the paddles
         if (
           ball.y + ball.size > leftPaddle.y &&
           ball.x > leftPaddle.x &&
@@ -326,12 +313,11 @@ export default function Local() {
       }
       else
       {
-        // Bounce off top/bottom
         if (ball.y - ball.size < 0 || ball.y + ball.size > height) {
           ball.dy *= -1;
         }
 
-        // Paddle collisions
+        // ball hits the paddles
         if (
           ball.x - ball.size < leftPaddle.x + leftPaddle.width &&
           ball.y > leftPaddle.y &&
@@ -367,19 +353,16 @@ export default function Local() {
           ball.y + ball.size > p.y &&
           ball.y - ball.size < p.y + p.height
         ) {
-          // Bounce like normal paddle
           if (isVertical) ball.dy *= -1;
           else ball.dx *= -1;
 
-          // Optional: small deflection effect
           ball.x += ball.dx * 0.5;
           ball.y += ball.dy * 0.5;
 
-          powerUpRef.current.visible = false; // disappear immediately after collision
+          powerUpRef.current.visible = false;
         }
       }
 
-      // Scoring
       if (!scoredRef.current && (ball.x + ball.size < 0
           || (isVertical && ball.y + ball.size < 0))
       ) {

@@ -46,33 +46,28 @@ app.register(tournamentRoutes);
 // Challenge endpoint
 app.post("/api/v1/game/challenge", async (request, reply) => {
   const { challengerId, challengedId } = request.body as { challengerId: number, challengedId: number };
-  
-  console.log(`🎮 Challenge request: ${challengerId} → ${challengedId}`);
-  
+    
   try {
-    // ✅ Import the maps from game.gateway
     const gameGatewayModule = await import("./controllers/game.gateway");
     const { userSocketMap, pendingChallenges } = gameGatewayModule;
     const gameSocketModule = await import("./plugins/game.socket");
     const { gameNamespace } = gameSocketModule;
     
-    // ✅ Check if userSocketMap exists
     if (!userSocketMap) {
-      console.error("❌ userSocketMap is undefined");
+      console.error("userSocketMap is undefined");
       return reply.status(500).send({ error: "Game service not ready" });
     }
     
     if (!gameNamespace) {
-      console.error("❌ gameNamespace is undefined");
+      console.error("gameNamespace is undefined");
       return reply.status(500).send({ error: "Game service not ready" });
     }
     
-    console.log(`📊 Online users:`, Array.from(userSocketMap.keys()));
+    console.log(`Online users:`, Array.from(userSocketMap.keys()));
     
-    // Check if opponent socket exists (is online)
     const opponentSocket = userSocketMap.get(Number(challengedId));
     if (!opponentSocket) {
-      console.log(`❌ Opponent ${challengedId} not found in userSocketMap`);
+      console.log(`Opponent ${challengedId} not found in userSocketMap`);
       return reply.status(400).send({ error: "User is offline", message: "This user must be in the game menu to receive challenges" });
     }
     
@@ -101,7 +96,7 @@ app.post("/api/v1/game/challenge", async (request, reply) => {
       }
       
       challengerData = await challengerRes.json() as { username: string; avatarUrl: string };
-      console.log(`👤 Challenger data:`, challengerData);
+      console.log(`Challenger data:`, challengerData);
     } catch (error) {
       console.error("Error fetching challenger profile:", error);
       return reply.status(500).send({ error: "Failed to fetch user profile" });
@@ -250,11 +245,10 @@ const start = async () => {
       app.log.info("Kafka consumer started successfully");
     } catch (error) {
       app.log.error("Failed to start Kafka consumer, service will continue without it:", error);
-      // Continue service startup even if Kafka consumer fails
     }
     
     await app.listen({ port: 3005, host: "0.0.0.0" });
-    app.log.info("🎮 Game Service running at http://0.0.0.0:3005");
+    app.log.info("Game Service running at http://0.0.0.0:3005");
 
   } catch (err) {
     app.log.error(err);
@@ -266,14 +260,14 @@ start();
 
 // Graceful shutdown
 process.on('SIGTERM', async () => {
-  console.log('🛑 SIGTERM received, shutting down gracefully...');
+  console.log('SIGTERM received, shutting down gracefully...');
   await kafkaConsumerService.disconnect();
   await kafkaProducerService.disconnect();
   process.exit(0);
 });
 
 process.on('SIGINT', async () => {
-  console.log('🛑 SIGINT received, shutting down gracefully...');
+  console.log('SIGINT received, shutting down gracefully...');
   await kafkaConsumerService.disconnect();
   await kafkaProducerService.disconnect();
   process.exit(0);

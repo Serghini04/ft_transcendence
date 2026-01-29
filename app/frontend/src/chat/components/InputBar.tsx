@@ -33,7 +33,7 @@ export default function InputBar() {
     if (selectedContact.blockStatus === 'blocked_by_them') {
       return (
         <div className="flex items-center justify-center min-h-[64px] bg-red-500/20 border-2 border-red-500/30 text-red-400 rounded-lg px-4 py-3 mx-2 sm:mx-4 md:mx-6 mb-3">
-          <p className="text-sm font-medium">🚫 You have been blocked by this user and cannot send messages.</p>
+          <p className="text-sm font-medium">You have been blocked by this user and cannot send messages.</p>
         </div>
       );
     }
@@ -41,7 +41,7 @@ export default function InputBar() {
     if (selectedContact.blockStatus === 'blocked_by_me') {
       return (
         <div className="flex items-center justify-center min-h-[64px] bg-orange-500/20 border-2 border-orange-500/30 text-orange-400 rounded-lg px-4 py-3 mx-2 sm:mx-4 md:mx-6 mb-3">
-          <p className="text-sm font-medium">⛔ You have blocked this user. Unblock them to send messages.</p>
+          <p className="text-sm font-medium">You have blocked this user. Unblock them to send messages.</p>
         </div>
       );
     }

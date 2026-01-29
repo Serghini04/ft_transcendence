@@ -158,8 +158,6 @@ export async function createRoom(
     position: "right",
   });
 
-  console.log(`✅ Room ${id} created with players:`, player1Profile.id, player2Profile.id);
-
   // Start the game loop for this room only
   const room = rooms.get(id);
   if (room) {
@@ -219,7 +217,7 @@ export async function createTournamentRoom(
     position: "right",
   });
 
-  console.log(`🏆 Tournament room ${roomId} created:`, {
+  console.log(`Tournament room ${roomId} created:`, {
     tournamentId: tournamentContext.tournamentId,
     matchId: tournamentContext.matchId,
     players: [player1Profile.id, player2Profile.id]
@@ -301,14 +299,11 @@ export async function updateGame(roomId: string) {
      resetBall(room.state);
    }
  
-   // ✅ Await the win handler
    await handleWin(room, roomId, namespace);
  
    handlePowerUps(room.state);
 
    namespace.to(roomId).emit("state", room.state);
-   // Uncomment for debugging, but it will spam console
-   // console.log(`🏓 Room ${roomId} state updated:`, { ball, paddles, scores });
  }
  
 async function handleWin(room: Room, roomId: string, namespace: any) {
@@ -322,7 +317,7 @@ async function handleWin(room: Room, roomId: string, namespace: any) {
 
     room.state.winner = winnerProfile.id;
 
-    console.log("💾 Saving game result:", {
+    console.log("Saving game result:", {
       gameId: roomId,
       winnerId: winnerProfile.id,
       scores,
@@ -330,11 +325,10 @@ async function handleWin(room: Room, roomId: string, namespace: any) {
     });
 
     try {
-      // ✅ Access database through namespace.fastify
       const db = namespace.fastify?.db;
       
       if (!db) {
-        console.error("❌ Database not available for saving game result");
+        console.error("Database not available for saving game result");
         console.error("namespace.fastify:", namespace.fastify);
       } else {
         const gameResult = {
@@ -349,9 +343,8 @@ async function handleWin(room: Room, roomId: string, namespace: any) {
         }
         kafkaProducerService.publishGameFinishedEvent(gameResult);
         await saveGameResult(db, gameResult);
-        console.log("✅ Game result saved successfully");
 
-        // 🏆 If this is a tournament match, record the result
+        // If this is a tournament match, record the result
         if (room.tournamentContext) {
           await recordTournamentMatchResult(db, {
             matchId: room.tournamentContext.matchId,
@@ -365,7 +358,7 @@ async function handleWin(room: Room, roomId: string, namespace: any) {
         }
       }
     } catch (error) {
-      console.error("❌ Failed to save game result:", error);
+      console.error("Failed to save game result:", error);
     }
 
     namespace.to(roomId).emit("gameOver", {
@@ -388,7 +381,6 @@ export async function recordTournamentMatchResult(
   }
 ) {
   try {
-    console.log(`🏆 Recording tournament match result:`, data);
 
     // Update the tournament match with winner and scores
     db.prepare(`
@@ -397,13 +389,12 @@ export async function recordTournamentMatchResult(
       WHERE id = ?
     `).run(data.winnerId, data.score1, data.score2, data.matchId);
 
-    console.log(`✅ Tournament match ${data.matchId} result recorded: Winner ${data.winnerId}, Score ${data.score1}-${data.score2}`);
 
     // Check if we need to advance winners to next round
     await checkAndAdvanceWinners(db, data.tournamentId, data.matchId);
 
   } catch (error) {
-    console.error(`❌ Failed to record tournament match result:`, error);
+    console.error(`Failed to record tournament match result:`, error);
     throw error;
   }
 }
@@ -411,7 +402,6 @@ export async function recordTournamentMatchResult(
 // Check if both matches in a round are complete and advance winners
 export async function checkAndAdvanceWinners(db: any, tournamentId: string, matchId: string | number) {
   try {
-    console.log(`🔍 Checking for winner advancement in tournament ${tournamentId}`);
 
     // Get the current match details
     const currentMatch = db.prepare(`
@@ -419,12 +409,11 @@ export async function checkAndAdvanceWinners(db: any, tournamentId: string, matc
     `).get(matchId);
 
     if (!currentMatch) {
-      console.error(`❌ Match ${matchId} not found`);
+      console.error(`Match ${matchId} not found`);
       return;
     }
 
     const { round, position } = currentMatch;
-    console.log(`📊 Current match: Round ${round}, Position ${position}`);
 
     // Get all matches in the same round for this tournament
     const roundMatches = db.prepare(`
@@ -432,12 +421,6 @@ export async function checkAndAdvanceWinners(db: any, tournamentId: string, matc
       WHERE tournament_id = ? AND round = ?
       ORDER BY position
     `).all(tournamentId, round);
-
-    console.log(`📋 Round ${round} matches:`, roundMatches.map(m => ({
-      id: m.id,
-      position: m.position,
-      winner: m.winner_id
-    })));
 
     // Determine the next round
     const nextRound = round + 1;
@@ -454,8 +437,6 @@ export async function checkAndAdvanceWinners(db: any, tournamentId: string, matc
       const allMatchesComplete = roundMatches.every(match => match.winner_id !== null);
       
       if (allMatchesComplete) {
-        // This was the final round - tournament is complete!
-        console.log(`🏆 Tournament ${tournamentId} is complete!`);
         
         // Update tournament status to completed
         db.prepare(`
@@ -483,27 +464,20 @@ export async function checkAndAdvanceWinners(db: any, tournamentId: string, matc
 
       if (!nextMatch) continue;
 
-      // Advance winners INDIVIDUALLY as they complete
       // First winner goes to player1, second winner goes to player2
-      
       if (winner1 && !nextMatch.player1_id) {
         // Winner 1 is ready and slot is empty - assign immediately
-        console.log(`🎯 Advancing winner from Match ${match1.id} to Round ${nextRound}, Position ${nextMatchPosition}, Slot 1: ${winner1}`);
         db.prepare(`UPDATE tournament_matches SET player1_id = ? WHERE id = ?`).run(winner1, nextMatch.id);
-        console.log(`✅ Player 1 assigned to Match ${nextMatch.id}`);
       }
 
       if (winner2 && !nextMatch.player2_id) {
         // Winner 2 is ready and slot is empty - assign immediately
-        console.log(`🎯 Advancing winner from Match ${match2.id} to Round ${nextRound}, Position ${nextMatchPosition}, Slot 2: ${winner2}`);
         db.prepare(`UPDATE tournament_matches SET player2_id = ? WHERE id = ?`).run(winner2, nextMatch.id);
-        console.log(`✅ Player 2 assigned to Match ${nextMatch.id}`);
       }
     }
 
-    console.log(`✅ Winner advancement complete for Round ${round}`);
   } catch (error) {
-    console.error(`❌ Error in checkAndAdvanceWinners:`, error);
+    console.error(`Error in checkAndAdvanceWinners:`, error);
   }
 }
 

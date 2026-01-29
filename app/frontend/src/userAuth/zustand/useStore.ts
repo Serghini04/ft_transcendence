@@ -95,14 +95,13 @@ export const UseTokenStore = create(
       setToken: (token: string) => {
         let decodedId: number | null = null;
 
-        // ✅ Only decode if token is not empty
+        // Only decode if token is not empty
         if (token && token.trim() !== "") {
           try {
             const decoded = jwtDecode<{ id: number; name: string; email: string }>(token);
             decodedId = decoded.id;
-            console.log("🔓 Token decoded successfully, userId:", decodedId);
           } catch (err) {
-            console.error("❌ Invalid JWT token:", err);
+            console.error("Invalid JWT token:", err);
           }
         } else {
           console.warn("⚠️ Empty token provided");

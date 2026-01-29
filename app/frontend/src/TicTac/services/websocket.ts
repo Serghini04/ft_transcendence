@@ -103,8 +103,6 @@ export class WebSocketService {
   send(message: WSMessage): void {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(message));
-    } else {
-      console.log('[WS] Cannot send - WebSocket not connected. ReadyState:', this.ws?.readyState);
     }
   }
 

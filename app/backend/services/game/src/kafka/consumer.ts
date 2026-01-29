@@ -49,9 +49,9 @@ export class KafkaConsumerService {
     try {
       await this.consumer.connect();
       this.isConnected = true;
-      console.log('✅ Kafka consumer connected successfully');
+      console.log('Kafka consumer connected successfully');
     } catch (error) {
-      console.error('❌ Failed to connect Kafka consumer:', error);
+      console.error('Failed to connect Kafka consumer:', error);
       throw error;
     }
   }
@@ -60,22 +60,17 @@ export class KafkaConsumerService {
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
         await this.connect();
-        console.log(`✅ Kafka connected successfully on attempt ${attempt}`);
         return;
       } catch (error: any) {
         const isLastAttempt = attempt === maxRetries;
         const delay = initialDelay * Math.pow(2, attempt - 1);
         
-        console.log(
-          `⚠️ Kafka connection attempt ${attempt}/${maxRetries} failed: ${error.message}`
-        );
         
         if (isLastAttempt) {
-          console.error('❌ Max Kafka connection retries reached. Service will continue without Kafka.');
+          console.error('Max Kafka connection retries reached. Service will continue without Kafka.');
           throw error;
         }
         
-        console.log(`🔄 Retrying in ${delay}ms...`);
         await this.sleep(delay);
       }
     }
@@ -91,9 +86,8 @@ export class KafkaConsumerService {
     try {
       await this.consumer.disconnect();
       this.isConnected = false;
-      console.log('👋 Kafka consumer disconnected');
     } catch (error) {
-      console.error('❌ Failed to disconnect Kafka consumer:', error);
+      console.error('Failed to disconnect Kafka consumer:', error);
     }
   }
 
@@ -122,22 +116,17 @@ export class KafkaConsumerService {
           fromBeginning: true,
         });
 
-        console.log('✅ Subscribed to topics: UserCreated, userUpdated, relationships');
         return; // Success, exit retry loop
       } catch (error: any) {
         const isLastAttempt = attempt === maxRetries;
         const delay = initialDelay * Math.pow(1.5, attempt - 1);
         
-        console.log(
-          `⚠️ Topic subscription attempt ${attempt}/${maxRetries} failed: ${error.message}`
-        );
         
         if (isLastAttempt) {
-          console.error('❌ Max topic subscription retries reached. Service will start without Kafka consumer.');
+          console.error('Max topic subscription retries reached. Service will start without Kafka consumer.');
           throw error;
         }
         
-        console.log(`🔄 Retrying topic subscription in ${delay}ms...`);
         await this.sleep(delay);
       }
     }
@@ -155,9 +144,8 @@ export class KafkaConsumerService {
         },
       });
 
-      console.log('✅ Kafka consumer started successfully');
     } catch (error) {
-      console.error('❌ Failed to start consuming messages:', error);
+      console.error('Failed to start consuming messages:', error);
       throw error;
     }
   }
@@ -168,11 +156,10 @@ export class KafkaConsumerService {
     try {
       const value = message.value?.toString();
       if (!value) {
-        console.warn('⚠️ Received empty message');
+        console.warn('Received empty message');
         return;
       }
 
-      console.log(`📥 Received event from topic '${topic}'`);
 
       // Handle different topics
       switch (topic) {
@@ -189,27 +176,20 @@ export class KafkaConsumerService {
           await this.handleRelationshipEvent(relationshipEvent);
           break;
         default:
-          console.warn(`⚠️ Unknown topic: ${topic}`);
+          console.warn(`Unknown topic: ${topic}`);
       }
     } catch (error) {
-      console.error('❌ Error processing message:', error);
-      // Don't throw - this would stop the consumer
-      // Instead, log the error and continue processing other messages
+      console.error('Error processing message:', error);
     }
   }
 
   private async handleUserCreated(event: UserEvent): Promise<void> {
     try {
-      console.log(`👤 Creating user in game database:`, {
-        id: event.userId,
-        name: event.name,
-      });
 
       // Check if user already exists
       const existingUser = db.prepare('SELECT id FROM users WHERE id = ?').get(event.userId);
 
       if (existingUser) {
-        console.log(`ℹ️ User ${event.userId} already exists, updating instead`);
         await this.handleUserUpdated(event);
         return;
       }
@@ -222,19 +202,14 @@ export class KafkaConsumerService {
 
       stmt.run(event.userId, event.name, event.photoURL || '');
 
-      console.log(`✅ User ${event.userId} created successfully in game database`);
     } catch (error) {
-      console.error('❌ Failed to create user:', error);
+      console.error('Failed to create user:', error);
       throw error;
     }
   }
 
   private async handleUserUpdated(event: UserEvent): Promise<void> {
     try {
-      console.log(`🔄 Updating user in game database:`, {
-        id: event.userId,
-        name: event.name,
-      });
 
       // Update user
       const stmt = db.prepare(`
@@ -246,21 +221,19 @@ export class KafkaConsumerService {
       const result = stmt.run(event.name, event.photoURL || '', event.userId);
 
       if (result.changes === 0) {
-        console.log(`ℹ️ User ${event.userId} not found, creating instead`);
         await this.handleUserCreated(event);
         return;
       }
 
-      console.log(`✅ User ${event.userId} updated successfully in game database`);
     } catch (error) {
-      console.error('❌ Failed to update user:', error);
+      console.error('Failed to update user:', error);
       throw error;
     }
   }
 
   private async handleRelationshipEvent(event: RelationshipEvent): Promise<void> {
     try {
-      console.log(`🔗 Processing relationship ${event.action}:`, {
+      console.log(` Processing relationship ${event.action}:`, {
         user1_id: event.user1_id,
         user2_id: event.user2_id,
         type: event.type,
@@ -277,10 +250,10 @@ export class KafkaConsumerService {
           await this.handleRelationshipDeleted(event);
           break;
         default:
-          console.warn(`⚠️ Unknown relationship action: ${event.action}`);
+          console.warn(`Unknown relationship action: ${event.action}`);
       }
     } catch (error) {
-      console.error('❌ Failed to process relationship event:', error);
+      console.error('Failed to process relationship event:', error);
       throw error;
     }
   }
@@ -294,7 +267,6 @@ export class KafkaConsumerService {
       `).get(event.user1_id.toString(), event.user2_id.toString());
 
       if (existingRel) {
-        console.log(`ℹ️ Relationship already exists, updating instead`);
         await this.handleRelationshipUpdated(event);
         return;
       }
@@ -312,9 +284,8 @@ export class KafkaConsumerService {
         event.blocked_by_user_id ? event.blocked_by_user_id.toString() : null
       );
 
-      console.log(`✅ Relationship created successfully in game database`);
     } catch (error) {
-      console.error('❌ Failed to create relationship:', error);
+      console.error('Failed to create relationship:', error);
       throw error;
     }
   }
@@ -338,14 +309,12 @@ export class KafkaConsumerService {
       );
 
       if (result.changes === 0) {
-        console.log(`ℹ️ Relationship not found, creating instead`);
         await this.handleRelationshipCreated(event);
         return;
       }
 
-      console.log(`✅ Relationship updated successfully in game database`);
     } catch (error) {
-      console.error('❌ Failed to update relationship:', error);
+      console.error('Failed to update relationship:', error);
       throw error;
     }
   }
@@ -366,13 +335,11 @@ export class KafkaConsumerService {
       );
 
       if (result.changes === 0) {
-        console.log(`ℹ️ Relationship not found, nothing to delete`);
         return;
       }
 
-      console.log(`✅ Relationship deleted successfully from game database`);
     } catch (error) {
-      console.error('❌ Failed to delete relationship:', error);
+      console.error('Failed to delete relationship:', error);
       throw error;
     }
   }

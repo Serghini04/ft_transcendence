@@ -219,7 +219,6 @@ export class WebSocketHandler {
 
   // Handle automatic forfeit from timeout monitoring
   private static handleAutomaticForfeit(gameId: string, forfeitPlayerId: string, game: GameState) {
-    console.log(`Automatic forfeit triggered for game ${gameId}, player ${forfeitPlayerId}`);
     
     // Notify both players about the forfeit and victory
     const winnerId = game.winner;

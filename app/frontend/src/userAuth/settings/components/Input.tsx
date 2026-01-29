@@ -14,9 +14,6 @@ export default function Input(props: InputProps)
 {
 	const childrenArray = React.Children.toArray(props.children);
 	const [ispasswordhide , setIspasswordhide] = useState(true);
-	// useEffect(() => {
-	// 	console.log("Error state changed in Input component:", props.error);
-	// }, [props.error]);
 	return (
 		<div className="flex flex-col ml-[1.4vw] h-full justify-center">
             <label className="ml-[0.8vw] mb-[0.2vw] font-[outfit] text-white text-xs lg:text-[0.85vw]">{props.label}</label>
