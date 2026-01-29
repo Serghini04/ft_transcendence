@@ -57,7 +57,7 @@ export default function ContactsList({ closeSidebar, menuOpen }: ContactsListPro
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 space-y-3">
+    <div className="flex-1 overflow-y-auto styled-scrollbar p-4 space-y-3">
       {contacts.length === 0 && (
         <div className="flex flex-col items-center justify-center h-full text-center text-gray-400 gap-3 py-12">
         <div className="w-44 h-44 md:w-48 md:h-50 rounded-4xl overflow-hidden ring-1 ring-[#27445E] shadow-[0_0_12px_rgba(16,185,129,0.25)]">

@@ -196,7 +196,7 @@ export default function Profile()
           shadow-[inset_2px_0_0_0_#27445E,inset_0_2px_0_0_0_#27445E]
           overflow-y-auto
           overflow-x-hidden
-          scrollbar-none
+          styled-scrollbar
          
         "
       >
@@ -210,7 +210,7 @@ export default function Profile()
                 transition={{ duration: 1, ease: "easeOut" }}
                 className="text-center text-3xl sm:text-4xl md:text-5xl xl:text-[2.6vw] font-extrabold tracking-wide"
               >
-                <span className="bg-gradient-to-r from-cyan-400 via-blue-300 to-primary bg-clip-text text-transparent animate-pulse md:p-0 p-[4rem]">
+                <span className="bg-gradient-to-r from-cyan-400 via-blue-300 to-primary bg-clip-text text-transparent animate-pulse">
                   This account is private
                 </span>
               </motion.h1>

@@ -66,6 +66,7 @@ export default function HistoryPanel({historyPanelId, isHistoryOpen, toggleHisto
           border-l-2 border-[#27445E]
           text-white
           overflow-y-auto
+          styled-scrollbar
           transform
           md:transform-none
           transition-transform md:transition-[width] duration-300 ease-in-out

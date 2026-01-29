@@ -64,7 +64,7 @@ fetchUserData();
       shadow-[inset_2px_0_0_0_#27445E,inset_0_2px_0_0_0_#27445E]
       overflow-y-auto
       overflow-x-hidden
-      hide-scrollbar
+      styled-scrollbar
     "
   >
     <div className="flex-shrink-0">

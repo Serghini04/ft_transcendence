@@ -49,7 +49,7 @@ export default function MessagesArea() {
   let lastMessageDate: Date | null = null;
 
   return (
-    <div className="flex-1 overflow-y-auto p-2 md:p-4 space-y-2 min-h-0">
+    <div className="flex-1 overflow-y-auto styled-scrollbar p-2 md:p-4 space-y-2 min-h-0">
       {!selectedContact ? (
         <div className="h-full flex flex-col items-center justify-center text-gray-400">
           <img src="/emptyContacts.png" alt="No chat" className="w-60 h-60 -mt-40 mb-4 opacity-70 rounded-3xl object-cover" />
