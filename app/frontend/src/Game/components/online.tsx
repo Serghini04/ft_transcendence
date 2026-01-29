@@ -136,10 +136,15 @@ export default function Online() {
       s.on("waiting", () => setWaiting(true));
   
       // Handle rejoining after forfeit
-      s.on("rejoinAfterForfeit", async ({ winnerId, loserId, reason }: { winnerId: string, loserId: string, reason: string }) => {
+      s.on("rejoinAfterForfeit", async ({ winnerId, loserId, reason, position }: { winnerId: string, loserId: string, reason: string, position?: "left" | "right" }) => {
         console.log("⚠️ Rejoined after forfeit - showing game result");
         
         const currentYourProfile = yourProfileRef.current;
+        
+        // Set player position if provided
+        if (position) {
+          playerPositionRef.current = position;
+        }
         
         // Set game as over with forfeit
         setWinner(winnerId);
@@ -147,7 +152,34 @@ export default function Online() {
         setForfeitWin(true);
         setWaiting(false);
         
-        // Fetch winner profile (opponent who won by forfeit)
+        const opponentId = currentYourProfile?.id === winnerId ? loserId : winnerId;
+        
+        // Fetch opponent profile
+        try {
+          const res = await fetch(`http://localhost:8080/api/v1/game/user/${opponentId}`, {
+            method: "GET",
+            credentials: "include",
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+          
+          const raw = await res.json();
+          verifyToken(raw);
+          
+          const opponentData: UserProfile = {
+            id: raw.id,
+            name: raw.username,
+            avatar: raw.avatarUrl,
+          };
+          
+          setOpponentProfile(opponentData);
+          opponentProfileRef.current = opponentData;
+          console.log("---------> : Fetched opponent profile after forfeit:", opponentData);
+        } catch (err) {
+          console.error("Failed to fetch opponent profile:", err);
+        }
+        
+        // Fetch winner profile 
         try {
           const res = await fetch(`http://localhost:8080/api/v1/game/user/${winnerId}`, {
             method: "GET",
@@ -177,6 +209,8 @@ export default function Online() {
           });
         }
         
+        console.log("-----> current user: ", currentYourProfile);
+        console.log("-----> opponent: ", opponentProfileRef.current);
         console.log("📺 Showing forfeit result screen");
       });
 
