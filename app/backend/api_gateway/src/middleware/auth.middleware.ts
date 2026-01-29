@@ -3,6 +3,7 @@ import jwt, { TokenExpiredError, type JwtPayload } from "jsonwebtoken";
 import dotenv from "dotenv";
 import { secrets } from "../server";
 import "fastify";
+import axios from "axios";
 
 dotenv.config();
 
@@ -22,10 +23,7 @@ export async function authMiddleware(req: FastifyRequest, reply: FastifyReply) {
   if (req.url.startsWith("/socket.io/")) {
     return;
   }
-  // Skip tictac game routes - they handle their own auth
-  // if (req.url.startsWith("/api/") && !req.url.startsWith("/api/v1/")) {
-  //   return;
-  // }
+
   const authHeader = req.headers.authorization;
   const accessToken = authHeader?.split(" ")[1];
 
@@ -37,9 +35,33 @@ export async function authMiddleware(req: FastifyRequest, reply: FastifyReply) {
     
     const decoded = jwt.verify(accessToken, secrets.JWT_SECRET!) as UserPayload;
     req.user = decoded;
+
+    try {
+      const chatServiceUrl = process.env.CHAT_SERVICE_URL || "http://localhost:3003";
+      const response = await axios.get(`${chatServiceUrl}/api/v1/chat/user/exists/${decoded.id}`, {
+        timeout: 5000
+      });
+      
+      if (!response.data.exists) {
+        console.error("Fuck ......");
+        return reply.status(404).send({ 
+          code: "NO_REFRESH_TOKEN", 
+          message: "User not found in chat database" 
+        });
+      }
+    } catch (chatError: any) {
+      if (chatError.response?.status === 404) {
+        console.error("Fuck ......");
+        return reply.status(404).send({ 
+          code: "NO_REFRESH_TOKEN", 
+          message: "User not found in chat database" 
+        });
+      }
+      console.error("Chat service check failed:", chatError.message);
+    }
+    
     return;
   } catch (err) {
-    // Access Token expired or invalid → we check refresh token
     if (err instanceof jwt.TokenExpiredError || err instanceof jwt.JsonWebTokenError) {
       const refreshToken = req.cookies.refreshToken;
       if (!refreshToken) {
