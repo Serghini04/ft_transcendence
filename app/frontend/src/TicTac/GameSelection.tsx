@@ -33,7 +33,7 @@ const GameSelection = () => {
   return (
    <div
     className={`
-          h-[calc(100vh-120px)]
+          h-[calc(100vh-80px)]
           relative
           bg-[rgba(15,26,36,0.5)]
           md:rounded-tl-4xl
@@ -43,7 +43,7 @@ const GameSelection = () => {
          justify-center
           transition-all
           pt-50
-          md:mt-30
+          md:mt-20
           xl:ml-10
            
           overflow-y-auto hide-scrollbar
