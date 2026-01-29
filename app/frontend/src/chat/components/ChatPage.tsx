@@ -21,24 +21,14 @@ export default function ChatPage({ menuOpen }: ChatPageProps) {
 
   useEffect(() => {
     async function check() {
-      // console.error("token", token);
       const result = await isValidToken(token);
       if (!result.valid)
-      {
-
         navigate("/auth");
-      }
-      
-      if (result.newToken) {
+      if (result.newToken)
         setToken(result.newToken);
-      }
-
     }
-
     check();
   }, [token, navigate]);
-
-  // Socket connection now handled in HeaderBar for global online status
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);

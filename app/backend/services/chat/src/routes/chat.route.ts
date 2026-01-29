@@ -45,7 +45,6 @@ export default async function chatRoutes(fastify: FastifyInstance) {
         }
     }, chatController.unblockUser);
 
-    // Friend request endpoints
     fastify.post("/friends/request/:id", {
         schema: {
             params: Type.Object({
@@ -89,4 +88,12 @@ export default async function chatRoutes(fastify: FastifyInstance) {
             })
         }
     }, chatController.getFriendshipStatus);
+
+    fastify.get("/user/exists/:id", {
+        schema: {
+            params: Type.Object({
+                id: Type.Integer({minimum:1})
+            })
+        }
+    }, chatController.checkUserExists);
 }

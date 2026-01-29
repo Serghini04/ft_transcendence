@@ -7,6 +7,7 @@ import { useNotificationStore } from "../notification/store/useNotificationStroe
 import { useChatStore } from "../chat/store/useChatStore";
 import { NotificationBell } from "../notification/components/NotificationBell";
 import { useNavigate } from "react-router-dom";
+import isValidToken from "../globalUtils/isValidToken";
 
 type SearchUser = {
   id: number;
@@ -38,6 +39,17 @@ export default function HeaderBar({ onMenuToggle }: { onMenuToggle: () => void }
   const [userAvatar, setUserAvatar] = useState<string | null>(null);
   const searchTimeoutRef = useRef<NodeJS.Timeout>();
   const searchContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    async function check() {
+      const result = await isValidToken(token);
+      if (!result.valid)
+        navigate("/auth");
+      if (result.newToken)
+        setToken(result.newToken);
+    }
+    check();
+  }, [token, navigate]);
 
   useEffect(() => {
     if (userId) {

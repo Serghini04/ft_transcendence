@@ -243,6 +243,18 @@ async function getFriendshipStatus(req: FastifyRequest, res: FastifyReply) {
     return res.code(200).send(status);
 }
 
+async function checkUserExists(req: FastifyRequest, res: FastifyReply) {
+    const { id } = req.params as { id: number };
+    const userRepo = new userRepository(req.server.db);
+    const user = await userRepo.getUserById(id);
+    
+    if (!user) {
+        return res.code(404).send({ exists: false, message: "User not found in chat database" });
+    }
+    
+    return res.code(200).send({ exists: true, user });
+}
+
 export const chatController = {
     getAllContacts,
     searchUsers,
@@ -256,5 +268,6 @@ export const chatController = {
     getPendingRequests,
     getFriends,
     removeFriend,
-    getFriendshipStatus
+    getFriendshipStatus,
+    checkUserExists
 }

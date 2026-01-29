@@ -98,6 +98,7 @@ services:
     environment:
       - VAULT_ADDR=${VAULT_ADDR:-http://vault:8200}
       - VAULT_TOKEN=${VAULT_TOKEN:-dev-root-token}
+      - CHAT_SERVICE_URL=http://chat-service:3003
     depends_on:
       vault:
         condition: service_healthy
