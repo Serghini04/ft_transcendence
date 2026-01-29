@@ -33,17 +33,16 @@ const GameSelection = () => {
   return (
    <div
     className={`
-          min-h-[calc(100vh-5rem)]
-          max-h-[calc(100vh-5rem)]
+          h-[calc(100vh-80px)]
           relative
           bg-[rgba(15,26,36,0.5)]
           md:rounded-tl-4xl
-          shadow-[inset_2px_0_0_0_#27445E,inset_0_2px_0_0_0_#27445E]
+          shadow-[inset_2px_0_0_0_#27445E,inset_0_2px_0_0_#27445E]
          flex
-         items-start
+         items-center
          justify-center
           transition-all
-          pt-6 md:pt-10
+          pt-50
           md:mt-20
           xl:ml-10
            
