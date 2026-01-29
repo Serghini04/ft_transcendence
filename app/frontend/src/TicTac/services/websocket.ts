@@ -2,14 +2,12 @@
 const getWsUrl = () => {
   if (import.meta.env.VITE_TICTAC_WS_URL) {
     const wsUrl = import.meta.env.VITE_TICTAC_WS_URL;
-    // If relative URL, construct full URL with proper protocol
     if (wsUrl.startsWith('/')) {
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       return `${protocol}//${window.location.host}${wsUrl}`;
     }
     return wsUrl;
   }
-  // Default: use wss for HTTPS, ws for HTTP
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   return `${protocol}//${window.location.host}/ws`;
 };
@@ -148,7 +146,6 @@ export class WebSocketService {
     return this.ws !== null && this.ws.readyState === WebSocket.OPEN;
   }
 
-  // Game actions
   joinGame(userId: string, gameId: string): void {
     this.send({
       type: 'join_game',
