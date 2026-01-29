@@ -8,7 +8,7 @@ import { useChatToast } from "../hooks/useChatToast";
 
 export default function HistoryPanel({historyPanelId, isHistoryOpen, toggleHistory} : any) {
     const {selectedContact, blockUser, unblockUser} = useChatStore();
-    const onlineUsers = useNotificationStore((s) => s.onlineUsers);
+    const onlineUsers = useChatStore((s) => s.onlineUsers);
     const { user } = UseUserStore();
     const { token } = UseTokenStore();
     const { showSuccessToast, showErrorToast } = useChatToast();

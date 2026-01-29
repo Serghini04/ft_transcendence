@@ -54,11 +54,9 @@ export default function HeaderBar({ onMenuToggle }: { onMenuToggle: () => void }
   useEffect(() => {
     if (userId) {
       connectSocket(userId);
-      connectChatSocket(Number(userId));
     }
     return () => {
       disconnectSocket();
-      disconnectChatSocket();
     };
   }, [userId]);
 

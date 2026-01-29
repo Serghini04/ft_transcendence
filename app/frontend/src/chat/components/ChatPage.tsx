@@ -30,6 +30,13 @@ export default function ChatPage({ menuOpen }: ChatPageProps) {
     check();
   }, [token, navigate]);
 
+  const {connectSocket, disconnectSocket} = useChatStore();
+  useEffect(() => {
+    if (userId)
+        connectSocket(userId);
+    return () => disconnectSocket();
+  }, [userId, connectSocket, disconnectSocket]); 
+
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
