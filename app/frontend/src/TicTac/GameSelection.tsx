@@ -33,7 +33,7 @@ const GameSelection = () => {
   return (
    <div
     className={`
-        h-[calc(100vh-120px)]
+          h-[calc(100vh-120px)]
           relative
           bg-[rgba(15,26,36,0.5)]
           md:rounded-tl-4xl
@@ -194,28 +194,6 @@ const GameSelection = () => {
             </div>
           </Link>
         </div>
-
-        {/* Quick Tips */}
-        
-        {/* <div className="mt-6 sm:mt-8 md:mt-12 bg-[rgba(79,103,127,0.15)] p-3 sm:p-4 md:p-6 rounded-xl border border-[#27445E] backdrop-blur-sm
-                hover:bg-[rgba(79,103,127,0.2)] hover:border-[#4f677f] transition-all duration-300
-                animate-fade-in opacity-0" style={{ animationDelay: '0.4s', animationFillMode: 'forwards' }}>
-          <h3 className="text-sm sm:text-base md:text-lg font-semibold mb-2 sm:mb-3 text-gray-300">💡 Quick Tips</h3>
-          <ul className="space-y-1 sm:space-y-1.5 md:space-y-2 text-[10px] sm:text-xs md:text-sm text-gray-400">
-            <li className="flex items-start gap-2">
-              <span className="text-blue-400 mt-0.5">•</span>
-              <span><strong className="text-gray-300">Local mode:</strong> Perfect for quick games with friends nearby</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-green-400 mt-0.5">•</span>
-              <span><strong className="text-gray-300">Online mode:</strong> Compete with players worldwide and climb the leaderboard</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-yellow-400 mt-0.5">•</span>
-              <span><strong className="text-gray-300">Rating system:</strong> Win games to increase your ELO rating</span>
-            </li>
-          </ul>
-        </div> */}
       </div>
     </div>
   </div>
