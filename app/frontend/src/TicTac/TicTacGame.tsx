@@ -336,10 +336,7 @@ const isPlayersTurn = isOnline ? currentGame?.currentTurn === playerSymbol : tru
     (winner === 'Draw' ? 'Draw' : (winner === 'X' ? playerXName : playerOName));
 
 
-    //bg-[rgba(18,19,20,0.5)]
-
   return (
-    // her
   <div
   className={`
           h-[calc(100vh-120px)]
@@ -372,9 +369,6 @@ const isPlayersTurn = isOnline ? currentGame?.currentTurn === playerSymbol : tru
           xl:max-w-xl
           mx-auto
          ">
-       {/* class="relative w-full min-h-[calc(100vh-5rem)] max-h-[calc(100vh-5rem)] overflow-y-auto flex justify-center items-start px-6 md:px-10 py-10 pb-16" */}
-          {/* w-full max-w-4xl */}
-        {/* Score Board */}
         <div className="flex justify-center gap-4 sm:gap-8 mb-6">
           <div className={`flex flex-col items-center p-4 rounded-2xl transition-all duration-300 ${
             currentPlayer === 'X' && gameActive 
@@ -413,44 +407,6 @@ const isPlayersTurn = isOnline ? currentGame?.currentTurn === playerSymbol : tru
           {!gameActive && (
             <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md rounded-3xl">
               
-              {/* Confetti Background */}
-              <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                {[...Array(10)].map((_, i) => (
-                  <div
-                    key={i}
-                    className="absolute"
-                    style={{
-                      left: `${Math.random() * 100}%`,
-                      top: `-10%`,
-                      width: '8px',
-                      height: '8px',
-                      background: ['#60a5fa', '#fbbf24', '#34d399'][Math.floor(Math.random() * 3)],
-                      borderRadius: Math.random() > 0.5 ? '50%' : '0',
-                      animation: `confettiFall ${2 + Math.random() * 2}s ease-in-out ${Math.random() * 0.5}s infinite`,
-                      transform: `rotate(${Math.random() * 360}deg)`,
-                      opacity: 0.8
-                    }}
-                  />
-                ))}
-              </div>
-
-              {/* Expanding Rings */}
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                {[...Array(3)].map((_, i) => (
-                  <div
-                    key={i}
-                    className="absolute rounded-full border-2"
-                    style={{
-                      width: '100px',
-                      height: '100px',
-                      borderColor: displayWinner === 'Draw' ? '#fbbf24' : (displayWinner === playerXName || displayWinner === 'You') ? '#60a5fa' : '#f472b6',
-                      animation: `expandRing ${2}s ease-out ${i * 0.3}s infinite`,
-                      opacity: 0
-                    }}
-                  />
-                ))}
-              </div>
-
               {/* Winner Content */}
               <div className="relative z-10 text-center px-6 py-8 animate-[zoomRotate_0.6s_ease-out]">
                 {displayWinner === 'Draw' ? (
@@ -458,7 +414,6 @@ const isPlayersTurn = isOnline ? currentGame?.currentTurn === playerSymbol : tru
                     <h2 className="text-5xl  mb-2 bg-gradient-to-r from-yellow-400 to-orange-400 bg-clip-text text-transparent">
                       Draw
                     </h2>
-                    {/* <p className="text-xl text-gray-300">Well played by both!</p> */}
                   </>
                 ) : isOnline ? (
                   currentGame?.winner === user?.id ? (
@@ -621,7 +576,6 @@ const isPlayersTurn = isOnline ? currentGame?.currentTurn === playerSymbol : tru
           100% { transform: scale(4); opacity: 0; }
         }
       `}</style>
-    {/* </div> */}
     </div>
   );
 }

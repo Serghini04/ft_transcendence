@@ -1,12 +1,8 @@
 import { authenticatedFetch } from '../../globalUtils/authenticatedFetch';
 import { UseTokenStore } from '../../userAuth/zustand/useStore';
 
-// Use relative URL to go through nginx proxy (HTTPS)
 const getApiBaseUrl = () => {
-  // if (import.meta.env.VITE_TICTAC_API_URL) {
-  //   return import.meta.env.VITE_TICTAC_API_URL;
-  // }
-  // Default to relative URL which uses nginx proxy
+
   return '/api';
 };
 
@@ -31,7 +27,7 @@ const checkActiveGameQuietly = async (playerId: string): Promise<GameState | nul
     });
     
     if (response.status === 404) {
-      return null; // No active game - this is expected
+      return null;
     }
     
     if (!response.ok) {
