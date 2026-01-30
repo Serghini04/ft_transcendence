@@ -1,7 +1,4 @@
-/**
- * Wrapper around fetch that automatically handles token refresh.
- * If the API returns TOKEN_REFRESHED, it updates the token store and retries the request.
- */
+
 
 import { UseTokenStore } from "../userAuth/zustand/useStore";
 
@@ -28,7 +25,6 @@ export async function authenticatedFetch(url: string, options: RequestInit = {})
   const data = await response.clone().json();
   
   if (data.code === "TOKEN_REFRESHED" && data.accessToken) {
-    console.log("🔄 Token refreshed, retrying request...");
     
     // Update token in store
     setToken(data.accessToken);

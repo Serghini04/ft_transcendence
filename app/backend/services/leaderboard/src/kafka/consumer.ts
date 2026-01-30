@@ -43,7 +43,7 @@ export class KafkaConsumerService {
     });
 
     this.consumer = this.kafka.consumer({
-      groupId: "leaderboard-consumers-v2",  // Changed to force reading from beginning
+      groupId: "leaderboard-consumers-v2",
     });
   }
 
@@ -53,9 +53,9 @@ export class KafkaConsumerService {
     try {
       await this.consumer.connect();
       this.isConnected = true;
-      console.log("✅ Kafka consumer connected");
+      console.log("Kafka consumer connected");
     } catch (error) {
-      console.error("❌ Failed to connect Kafka consumer:", error);
+      console.error("Failed to connect Kafka consumer:", error);
       throw error;
     }
   }
@@ -66,7 +66,7 @@ export class KafkaConsumerService {
     try {
       await this.consumer.disconnect();
       this.isConnected = false;
-      console.log("👋 Kafka consumer disconnected");
+      console.log("Kafka consumer disconnected");
     } catch (error) {
       console.error("Error disconnecting consumer:", error);
     }
@@ -88,7 +88,6 @@ export class KafkaConsumerService {
           fromBeginning: true,
         });
 
-        console.log("📡 Listening for game events (PingPong & TicTacToe)...");
 
         await this.consumer.run({
           eachMessage: async ({ topic, partition, message }: EachMessagePayload) => {
@@ -99,7 +98,7 @@ export class KafkaConsumerService {
                 await this.handleTicTacToeEvent(message);
               }
             } catch (error) {
-              console.error("❌ Error processing message:", error);
+              console.error("Error processing message:", error);
             }
           },
         });
@@ -107,10 +106,9 @@ export class KafkaConsumerService {
         retryCount++;
         if (retryCount <= maxRetries) {
           const retryDelay = Math.min(1000 * Math.pow(2, retryCount), 30000);
-          console.log(`⚠️ Kafka connection failed, retrying in ${retryDelay}ms (attempt ${retryCount}/${maxRetries})`);
           setTimeout(() => tryConnect(), retryDelay);
         } else {
-          console.error("❌ Max retries reached, Kafka consumer will not be available");
+          console.error("Max retries reached, Kafka consumer will not be available");
           throw error;
         }
       }
@@ -128,15 +126,12 @@ export class KafkaConsumerService {
 
     const value = message.value?.toString();
     if (!value) {
-      console.warn("⚠️ Received empty PingPong message");
+      console.warn("Received empty PingPong message");
       return;
     }
 
     const event: GameFinishedEvent = JSON.parse(value);
 
-    console.log(`📥 Received PingPong game.finished: ${event.gameId}`);
-    console.log(`   Winner: ${event.winnerId}`);
-    console.log(`   Score: ${event.score1}-${event.score2}`);
 
     // Insert game into database
     insertGame({
@@ -156,7 +151,7 @@ export class KafkaConsumerService {
       event.player1Id,
       player1IsWinner,
       event.score1,
-      event.score2, // goals conceded by player1
+      event.score2,
       Math.floor(event.createdAt / 1000)
     );
 
@@ -166,25 +161,21 @@ export class KafkaConsumerService {
       event.player2Id,
       player2IsWinner,
       event.score2,
-      event.score1, // goals conceded by player2
+      event.score1,
       Math.floor(event.createdAt / 1000)
     );
 
-    console.log(`✅ Processed PingPong game ${event.gameId}`);
   }
 
   private async handleTicTacToeEvent(message: any): Promise<void> {
     const value = message.value?.toString();
     if (!value) {
-      console.warn("⚠️ Received empty TicTacToe message");
+      console.warn("Received empty TicTacToe message");
       return;
     }
 
     const event: TicTacToeGameFinishedEvent = JSON.parse(value);
 
-    console.log(`📥 Received TicTacToe game finished: ${event.gameId}`);
-    console.log(`   Winner: ${event.winnerId || 'Draw'}`);
-    console.log(`   Draw: ${event.isDraw}`);
 
     const gameTimestamp = Math.floor(event.finishedAt / 1000);
 
@@ -206,7 +197,6 @@ export class KafkaConsumerService {
       gameTimestamp
     );
 
-    console.log(`✅ Processed TicTacToe game ${event.gameId}`);
   }
 }
 

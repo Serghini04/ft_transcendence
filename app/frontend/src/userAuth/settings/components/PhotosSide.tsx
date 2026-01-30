@@ -27,7 +27,6 @@ export default function PhotosSide(props: params) {
 
     const handleChoosePhoto = () => {
         filrInputRef.current?.click();
-        console.log(filrInputRef);
     }
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];

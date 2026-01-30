@@ -44,21 +44,16 @@ export default function ProgressionHistory({ scored = 0, conceded = 0, totalGame
   useEffect(() => {
     async function fetchDailyGoals() {
       if (!token || !user.id) {
-        console.log("⚠️ Missing token or user.id");
+        console.log("Missing token or user.id");
         return;
       }
 
-      console.log("🔄 Fetching games - Total games:", totalGames);
 
       try {
         const res = await authenticatedFetch(`http://localhost:8080/api/v1/leaderboard/player/${user.id}/games?limit=100`);
         
         const data = await res.json();
 
-        console.log("📊 Goals History - Full response:", data);
-        console.log("📊 Goals History - Games count:", data.count);
-        console.log("📊 Goals History - Games array length:", data.games?.length || 0);
-        
         if (res.ok && data.games && Array.isArray(data.games)) {
           const goalsPerDay = [
             { day: "Mon", scored: 0, conceded: 0 },
@@ -75,18 +70,10 @@ export default function ProgressionHistory({ scored = 0, conceded = 0, totalGame
           const sevenDaysAgo = new Date(now);
           sevenDaysAgo.setDate(now.getDate() - 7);
           
-          console.log("📅 Date range:", sevenDaysAgo.toLocaleString(), "to", now.toLocaleString());
-          
           let processedCount = 0;
           data.games.forEach((game: GameData, index: number) => {
             const gameDate = new Date(game.created_at);
             
-            if (index === 0) {
-              console.log("🔍 First game full object:", game);
-              console.log("🔍 Game properties:", Object.keys(game));
-            }
-            
-            console.log(`🎮 Game ${game.id}: date=${gameDate.toLocaleString()}, in range=${gameDate >= sevenDaysAgo}`);
             
             if (gameDate >= sevenDaysAgo) {
               processedCount++;
@@ -96,7 +83,6 @@ export default function ProgressionHistory({ scored = 0, conceded = 0, totalGame
               let userScore = 0;
               let opponentScore = 0;
               
-              // Convert to string for comparison
               const userIdStr = String(user.id);
               if (game.player1_id === userIdStr) {
                 userScore = game.score1;
@@ -106,18 +92,14 @@ export default function ProgressionHistory({ scored = 0, conceded = 0, totalGame
                 opponentScore = game.score1;
               }
               
-              console.log(`⚽ Game on ${goalsPerDay[dayIndex].day} - Scored: ${userScore} Conceded: ${opponentScore}`);
-              
               goalsPerDay[dayIndex].scored += userScore;
               goalsPerDay[dayIndex].conceded += opponentScore;
             }
           });
           
-          console.log(`✅ Processed ${processedCount} of ${data.games.length} games`);
-          console.log("📈 Final daily data:", goalsPerDay);
           setDailyData(goalsPerDay);
         } else {
-          console.log("❌ No games found or invalid response");
+          console.log("No games found or invalid response");
         }
       } catch (err) {
         console.error("Error fetching games:", err);
@@ -202,8 +184,6 @@ export default function ProgressionHistory({ scored = 0, conceded = 0, totalGame
         </p>
       </div>
     </div>
-
-    {/* CHART */}
     <div className="relative w-full">
       <svg
         className="
@@ -214,7 +194,6 @@ export default function ProgressionHistory({ scored = 0, conceded = 0, totalGame
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="xMidYMid meet"
       >
-        {/* GRID */}
         {[0, 25, 50, 75, 100].map((value) => (
           <g key={value}>
             <line
@@ -239,8 +218,6 @@ export default function ProgressionHistory({ scored = 0, conceded = 0, totalGame
             </text>
           </g>
         ))}
-
-        {/* SCORED */}
         <path
           d={createPath("scored")}
           fill="none"
@@ -248,8 +225,6 @@ export default function ProgressionHistory({ scored = 0, conceded = 0, totalGame
           strokeWidth="2"
           strokeLinejoin="round"
         />
-
-        {/* CONCEDED */}
         <path
           d={createPath("conceded")}
           fill="none"
@@ -257,8 +232,6 @@ export default function ProgressionHistory({ scored = 0, conceded = 0, totalGame
           strokeWidth="2"
           strokeLinejoin="round"
         />
-
-        {/* POINTS */}
         {dailyData.map((point, index) => {
           const x = padding.left + index * xStep;
           return (
@@ -280,8 +253,6 @@ export default function ProgressionHistory({ scored = 0, conceded = 0, totalGame
             </g>
           );
         })}
-
-        {/* X LABELS */}
         {dailyData.map((point, index) => {
           const x = padding.left + index * xStep;
           return (
@@ -291,7 +262,7 @@ export default function ProgressionHistory({ scored = 0, conceded = 0, totalGame
               y={height - 5}
               textAnchor="middle"
               fill="#9CA3AF"
-              fontSize={width * 0.018} // same scaling
+              fontSize={width * 0.018}
             >
               {point.day}
             </text>

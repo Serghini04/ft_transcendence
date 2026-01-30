@@ -134,7 +134,7 @@ function NotificationItem({ notification, onMarkAsRead }: NotificationItemProps)
       );
 
       if (response.success) {
-        toast.success(`You joined ${notification.metadata.tournamentName}! 🎉`);
+        toast.success(`You joined ${notification.metadata.tournamentName}!`);
         
         // Update notification metadata with 'accepted' status
         updateNotificationMetadata(notification.metadata.invitationId, 'accepted');

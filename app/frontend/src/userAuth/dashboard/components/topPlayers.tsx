@@ -22,17 +22,14 @@ export default function TopPlayersTable() {
   useEffect(() => {
     const fetchTopPlayers = async () => {
       try {
-        console.log("Fetching top players with token:", token ? "Token exists" : "No token");
         const response = await fetch("/api/v1/leaderboard?limit=4", {
           headers: {
             Authorization: `Bearer ${token}`,
           },
         });
 
-        console.log("Response status:", response.status);
         if (response.ok) {
           const data = await response.json();
-          console.log("Leaderboard data:", data);
           setPlayers(data.leaderboard.slice(0, 4));
         } else {
           console.error("Failed to fetch leaderboard:", response.status, await response.text());
@@ -47,7 +44,6 @@ export default function TopPlayersTable() {
     if (token) {
       fetchTopPlayers();
     } else {
-      console.log("No token available, skipping fetch");
       setLoading(false);
     }
   }, [token]);

@@ -39,7 +39,6 @@ export default function TournamentGame() {
   const [forfeitWin, setForfeitWin] = useState(false);
   const [opponentLeftPostGame, setOpponentLeftPostGame] = useState(false);
   
-  // User profiles
   const [yourProfile, setYourProfile] = useState<UserProfile | null>(null);
   const [opponentProfile, setOpponentProfile] = useState<UserProfile | null>(null);
   const [winnerProfile, setWinnerProfile] = useState<UserProfile | null>(null);
@@ -80,13 +79,13 @@ export default function TournamentGame() {
   useEffect(() => {
     const init = async () => {
       if (!token || !user) {
-        console.error("❌ User not authenticated");
+        console.error("User not authenticated");
         navigate("/auth");
         return;
       }
 
       if (!tournamentId || !matchId || !opponentId) {
-        console.error("❌ Missing tournament context");
+        console.error("Missing tournament context");
         navigate("/game");
         return;
       }
@@ -104,7 +103,6 @@ export default function TournamentGame() {
           const match = bracketData.data.matches.find((m: any) => m.id === parseInt(matchId));
           
           if (match?.winner_id) {
-            console.log(`🔄 Match ${matchId} already complete (winner: ${match.winner_id}), redirecting to bracket`);
             
             // Store tournament ID in localStorage so the Tournament component shows the bracket
             localStorage.setItem('currentTournamentId', tournamentId);
@@ -139,7 +137,6 @@ export default function TournamentGame() {
         
         setYourProfile(data);
         yourProfileRef.current = data;
-        console.log("🏆 Tournament Game - Your profile:", data);
       } catch (err) {
         console.error("Failed to fetch user profile:", err);
         // Use fallback profile data - don't block the game from starting!
@@ -150,7 +147,6 @@ export default function TournamentGame() {
         };
         setYourProfile(fallbackData);
         yourProfileRef.current = fallbackData;
-        console.log("🏆 Using fallback profile:", fallbackData);
       }
       
       // Connect to game namespace
@@ -164,12 +160,10 @@ export default function TournamentGame() {
       socketRef.current = s;
       
       
-      s.on("connect", () => console.log("🔗 Connected:", s.id));
+      s.on("connect", () => {});
       s.on("waiting", () => setWaiting(true));
 
-      // Handle rejoining after forfeit (user reloaded during match)
       s.on("rejoinAfterForfeit", ({ winnerId, loserId, reason }: { winnerId: string, loserId: string, reason: string }) => {
-        console.log("⚠️ Rejoined tournament match after forfeit - showing game result");
         
         const currentYourProfile = yourProfileRef.current;
         
@@ -188,11 +182,9 @@ export default function TournamentGame() {
           });
         }
         
-        console.log("📺 Showing tournament forfeit result screen");
       });
 
       s.on("start", async ({ opponentId, yourId, position }: { opponentId: string, yourId: string, position: "left" | "right" }) => {
-        console.log("🚀 Tournament match started - Position:", position);
         playerPositionRef.current = position;
         
         // Fetch opponent profile
@@ -215,7 +207,6 @@ export default function TournamentGame() {
           
           setOpponentProfile(opponentData);
           opponentProfileRef.current = opponentData;
-          console.log("🏆 Opponent profile:", opponentData);
         } catch (err) {
           console.error("Failed to fetch opponent profile:", err);
           // Use fallback opponent data
@@ -226,7 +217,6 @@ export default function TournamentGame() {
           };
           setOpponentProfile(fallbackOpponent);
           opponentProfileRef.current = fallbackOpponent;
-          console.log("🏆 Using fallback opponent profile:", fallbackOpponent);
         }
         
         setWaiting(false);
@@ -244,7 +234,6 @@ export default function TournamentGame() {
         const currentYourProfile = yourProfileRef.current;
         const currentOpponentProfile = opponentProfileRef.current;
         
-        console.log("🏁 Tournament Match Over! Winner:", winnerId === currentYourProfile?.id ? currentYourProfile : currentOpponentProfile);
 
         setWinner(winnerId);
         winnerRef.current = winnerId;
@@ -252,56 +241,34 @@ export default function TournamentGame() {
         if (currentYourProfile && currentOpponentProfile) {
           if (winnerId === currentYourProfile.id) {
             setWinnerProfile(currentYourProfile);
-            console.log("🏆 You won the tournament match!");
           } else {
             setWinnerProfile(currentOpponentProfile);
-            console.log("😞 You lost to", currentOpponentProfile.name);
           }
         }
 
-        // TODO: Send match result to backend
-        // This should update tournament_matches table with winner_id and scores
       });
 
       s.on("opponentDisconnected", ({ winnerId, gameActive }: { winnerId: string, reason: string, gameActive: boolean }) => {
-        console.log("⚠️ Opponent disconnected from tournament match", { gameActive, winnerId });
-        
-        // If game is already over (not active), ignore the disconnect event
-        // The winner is already set, and we don't need to show "opponent left" message
         if (!gameActive) {
-          console.log("ℹ️ Ignoring disconnect - game already finished");
           return;
         }
         
         // Game was active - opponent forfeited
         const currentYourProfile = yourProfileRef.current;
         
-        console.log("🎯 Handling active disconnect:", {
-          winnerId,
-          currentYourProfile,
-          match: winnerId === currentYourProfile?.id
-        });
         
         setWinner(winnerId);
         winnerRef.current = winnerId;
         setForfeitWin(true);
-        setWaiting(false); // Hide "waiting" overlay to show winner screen
+        setWaiting(false);
         
         // Set winner profile (should be current user since opponent disconnected)
         if (currentYourProfile && winnerId === currentYourProfile.id) {
           setWinnerProfile(currentYourProfile);
-          console.log("🏆 You won by opponent disconnect! Profile set:", currentYourProfile);
-        } else {
-          console.log("⚠️ Winner profile NOT set:", {
-            hasProfile: !!currentYourProfile,
-            winnerId,
-            profileId: currentYourProfile?.id
-          });
         }
       });
 
       s.on("opponentForfeited", ({ winnerId, message }: { winnerId: string, message: string, matchId: string, tournamentId: string }) => {
-        console.log("🏳️ Opponent forfeited tournament match", { winnerId, message });
         
         setWinner(winnerId);
         winnerRef.current = winnerId;
@@ -309,7 +276,7 @@ export default function TournamentGame() {
         setWaiting(false);
       });
   
-      s.on("disconnect", () => console.log("❌ Disconnected"));
+      s.on("disconnect", () => console.log("Disconnected"));
       
       s.emit("joinTournamentMatch", { 
         tournamentId, 
@@ -318,13 +285,11 @@ export default function TournamentGame() {
         opponentId,
         options: { map, powerUps, speed, mode: 'tournament' } 
       });
-      console.log("🏆 Joining tournament match:", { tournamentId, matchId, opponentId });
     };
   
     init();
   
     return () => {
-      console.log("🧹 Cleaning up tournament game socket");
       socketRef.current?.disconnect();
     };
   }, [token, user, tournamentId, matchId, opponentId, navigate]);
@@ -347,7 +312,6 @@ export default function TournamentGame() {
         const match = data.data.matches.find((m: any) => m.id === parseInt(matchId));
         
         if (match && match.winner_id) {
-          console.log('🏳️ Match has winner while waiting - opponent forfeited from bracket!', match);
           
           const currentYourProfile = yourProfileRef.current;
           
@@ -359,7 +323,6 @@ export default function TournamentGame() {
           // Set winner profile
           if (currentYourProfile && match.winner_id === currentYourProfile.id) {
             setWinnerProfile(currentYourProfile);
-            console.log('🏆 You won by forfeit (detected via polling)!');
           }
         }
       } catch (err) {
@@ -482,7 +445,6 @@ export default function TournamentGame() {
   };
 
   const backToBracket = () => {
-    console.log("🔙 Navigating back to bracket with tournamentId:", tournamentId);
     socket?.disconnect();
     navigate("/game/tournament", { state: { openTournamentId: tournamentId } });
   };

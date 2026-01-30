@@ -72,7 +72,6 @@ await app.register(multipart, {
   }
 });
 
-// Register static file serving for uploads
 const uploadsDir = process.env.NODE_ENV === 'production' 
   ? '/app/uploads' 
   : path.join(process.cwd(), 'uploads');
@@ -87,14 +86,8 @@ await app.register(fastifyStatic, {
 });
 
 
-// consumer.connect(5000);
 
 
-
-// db.prepare(`DROP TABLE IF EXISTS temp_users`).run();
-// db.prepare(`DROP TABLE IF EXISTS users`).run();
-
-// Create table if not exists
 
 db.prepare(`
   CREATE TABLE IF NOT EXISTS users (
@@ -185,15 +178,24 @@ app.post("/api/v1/auth/googleSignup", async (request, reply) => {
     const getJwtParams = db.prepare("SELECT * FROM users WHERE email = ?").get(email) as User;
     const AccessToken = generateJwtAccessToken({id: getJwtParams.id, name: getJwtParams.name, email: getJwtParams.email});
     const RefreshToken = generateJwtRefreshToken({id: getJwtParams.id, name: getJwtParams.name, email: getJwtParams.email});
-    console.log("Refresh Token:", RefreshToken); 
 
     const isProd = process.env.NODE_ENV === "production";
+    const message : UserEvent = {
+      userId: String(row.id),
+      name: row.name,
+      email: row.email,
+      photoURL: row.photoURL || "",
+      bgPhotoURL: row.bgPhotoURL || "",
+      bio: row.bio || "",
+      profileVisibility: row.profileVisibility || true,
+      showNotifications: row.showNotifications || true
+    }
+    kafkaProducerService.publishUserCreated(message);
 
-    // console.log("Generated JWT Token:", AccessToken);
     reply.setCookie("refreshToken", RefreshToken, {
       httpOnly: true,
-      secure: isProd,                    // true only in prod
-      sameSite: isProd ? "none" : "lax", // none only in prod
+      secure: isProd,                    
+      sameSite: isProd ? "none" : "lax",
       path: "/",          
       maxAge: 60 * 60 * 24 * 7,
     })
@@ -245,11 +247,11 @@ app.post("/api/v1/auth/googleLogin", async (request, reply) => {
     const RefreshToken = generateJwtRefreshToken({id: getJwtParams.id, name: getJwtParams.name, email: getJwtParams.email});
     const isProd = process.env.NODE_ENV === "production";
 
-    // console.log("Generated JWT Token:", AccessToken);
+
     reply.setCookie("refreshToken", RefreshToken, {
       httpOnly: true,
-      secure: isProd,                    // true only in prod
-      sameSite: isProd ? "none" : "lax", // none only in prod
+      secure: isProd,                    
+      sameSite: isProd ? "none" : "lax", 
       path: "/",          
       maxAge: 60 * 60 * 24 * 7,
     })
@@ -303,11 +305,6 @@ app.post("/api/v1/auth/login", async (request, reply) => {
     const otp = generateOTP();
     sendOTPEmail(row.email, otp);
 
-3    //jwt token generation
-    // const getJwtParams = db.prepare("SELECT * FROM users WHERE name = ?").get(username) as User;
-    // const AccessToken = generateJwtAccessToken({id: getJwtParams.id, name: getJwtParams.name, email: getJwtParams.email});
-    // const RefreshToken = generateJwtRefreshToken({id: getJwtParams.id, name: getJwtParams.name, email: getJwtParams.email});
-    // console.log("Generated JWT Token:", AccessToken);
     reply.status(201).send({ 
       message: "Login successful",
       user: userInfo,
@@ -325,7 +322,6 @@ app.post("/api/v1/auth/verifyEmail", async (request, reply) => {
     const { emailOrName, key } = request.body as { emailOrName: string; key: string };
 
     //stor in db
-    console.log("Verifying email for:", emailOrName, "with key:", key);
     let row = {} as User;
     let userInfo = {id: 0, name: "", email: ""};
     if (key === "signup")
@@ -339,21 +335,6 @@ app.post("/api/v1/auth/verifyEmail", async (request, reply) => {
 
     db.prepare("INSERT INTO users (name, email, password, photoURL, bgPhotoURL, bio) VALUES (?, ?, ?, ?, ?, ?)").run(pending.name, pending.email, pending.password, pending.photoURL, pending.bgPhotoURL, pending.bio);
 
-    // const message = {
-    //   event: 'USER_CREATED',
-    //   user: {
-    //     id: pending.id,
-    //     name: pending.name,
-    //     email: pending.email,
-    //     photoURL: pending.photoURL,
-    //     bgPhotoURL: pending.bgPhotoURL,
-    //     bio: pending.bio
-    //   },
-    //   timestamp: new Date().toISOString()
-    // };
-    // const result = await producer.send(message);
-    // console.log("Kafka message sent result:", result);
-    // Remove from pending_users
     db.prepare("DELETE FROM temp_users WHERE email = ?").run(emailOrName);
 
     // save user info for sending back to client
@@ -391,11 +372,10 @@ app.post("/api/v1/auth/verifyEmail", async (request, reply) => {
       }
       kafkaProducerService.publishUserCreated(message);
 
-      // console.log("Generated JWT Token:", AccessToken);
       reply.setCookie("refreshToken", RefreshToken, {
         httpOnly: true,
-        secure: isProd,                    // true only in prod
-        sameSite: isProd ? "none" : "lax", // none only in prod
+        secure: isProd,                  
+        sameSite: isProd ? "none" : "lax", 
         path: "/",          
         maxAge: 60 * 60 * 24 * 7,
       }).status(200).send({ message: "Signup completed", code: "VERIFICATION_SUCCESS", accessToken: AccessToken, user: userInfo });
@@ -456,12 +436,6 @@ app.post("/api/v1/auth/signup", async (request, reply) => {
         name: row.name,
         email: row.email
       }
-      
-      //jwt token generation
-      // const getJwtParams = db.prepare("SELECT * FROM users WHERE email = ?").get(email) as User;
-      // const AccessToken = generateJwtAccessToken({id: getJwtParams.id, name: getJwtParams.name, email: getJwtParams.email});
-      // const RefreshToken = generateJwtRefreshToken({id: getJwtParams.id, name: getJwtParams.name, email: getJwtParams.email});
-    
     reply
     .status(201).status(201).send({
       message: "User added successfully",
@@ -533,7 +507,7 @@ app.post("/api/v1/auth/setting/getUserData", async (request, reply) => {
 function safeDelete(fileUrl?: string | null) {
   if (!fileUrl) return;
 
-  const filePath = path.join(uploadsDir, path.basename(fileUrl)); // Use uploadsDir
+  const filePath = path.join(uploadsDir, path.basename(fileUrl));
 
   fs.unlink(filePath, err => {
     if (err && err.code !== "ENOENT") {
@@ -550,12 +524,12 @@ app.post("/api/v1/auth/setting/uploadPhotos", async (req, reply) => {
   let userId: number | null = null;
 
   for await (const part of parts) {
-    // ✅ handle fields
+    //handle fields
     if (part.type === "field" && part.fieldname === "id") {
       userId = Number(part.value);
     }
 
-    // ✅ handle files
+    // handle files
     if (part.type === "file") {
       if (!userId) continue;
 
@@ -583,7 +557,7 @@ app.post("/api/v1/auth/setting/uploadPhotos", async (req, reply) => {
         .prepare(`SELECT ${field} FROM users WHERE id = ?`)
         .get(userId) as any;
 
-      const savePath = path.join(uploadsDir, filename); // Use uploadsDir
+      const savePath = path.join(uploadsDir, filename);
       await pipeline(filePart.file, fs.createWriteStream(savePath));
 
       if (old?.[field]) {
@@ -597,8 +571,6 @@ app.post("/api/v1/auth/setting/uploadPhotos", async (req, reply) => {
     bgPhotoURL,
   });
 });
-
-// ...existing code...
 
 
 app.post("/api/v1/auth/setting/updateUserData", async (request, reply) => {
@@ -632,7 +604,6 @@ app.post("/api/v1/auth/setting/updateUserData", async (request, reply) => {
         reply.status(401).send({ error: "Invalid current password", code: "INVALID_PASSWORD" });
         return ;
       }
-      console.log("Current password verified for user id:", newpassword);
       if (!strongPassword.test(newpassword))
       {
         reply.status(400).send({ error: "Min 8 chars, 1 uppercase, 1 number, 1 symbol", code: "PASSWORD_NOT_STRONG"})
@@ -666,87 +637,6 @@ app.post("/api/v1/auth/setting/updateUserData", async (request, reply) => {
     reply.status(500).send({ error: "Internal server error" });
   }
 });
-
-
-
-// app.post("/api/v1/auth/signup", async (request, reply) => {
-//     try {
-//       const { name, email, password, cpassword , key} = request.body as { name: string; email: string; password: string; cpassword: string; key?: string };
-    
-      
-//       let AccessToken: string = "";
-//       let RefreshToken: string = "";
-//       let userInfo: {id: number; name: string; email: string;} = {id: 0, name: "", email: ""};
-//       let otp: string = "";
-//       if (key === "KO")
-//         {
-//         if (!name || !email || !password || !cpassword) {
-//           reply.status(400).send({ error: "All fields are required" });
-//           return ;
-//         }
-//         const isNameExist = db.prepare("SELECT * FROM users WHERE name = ?").get(name);
-//         const isEmailExist = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
-//         if (isNameExist || isEmailExist)
-//         {
-//           if (isNameExist)
-//             reply.status(400).send({ error: "Name already exists", code: "NAME_ALR_EXIST"});
-//           if (isEmailExist)
-//             reply.status(400).send({ error: "Email already exists", code: "EMAIL_ALR_EXIST"});
-//           return ;
-//         }
-//         if (!strongPassword.test(password))
-//         {
-//           reply.status(400).send({ error: "Min 8 chars, 1 uppercase, 1 number, 1 symbol", code: "PASSWORD_NOT_STROMG"})
-//           return ;
-//         }
-//         if (password != cpassword)
-//         {
-//           reply.status(400).send({error: "cpassword not matching", code: "CPASSWORD_NOT_MATCHING"})
-//           return ;
-//         }
-
-//         //generate OTP
-//         otp = generateOTP();
-//         sendOTPEmail(email, otp);
-//       }
-//       else{
-//         //hashing password
-//         const hashedPassword = await bcrypt.hash(password, 10);
-//         //stor in db
-//         db.prepare("INSERT INTO users (name, email, password) VALUES (?, ?, ?)").run(name, email, hashedPassword);
-
-//         //save user info for sending back to client
-//         const row = db.prepare("SELECT * FROM users WHERE email = ?").get(email) as User;
-//         userInfo = {
-//           id: row.id,
-//           name: row.name,
-//           email: row.email
-//         }
-        
-//         //jwt token generation
-//         const getJwtParams = db.prepare("SELECT * FROM users WHERE email = ?").get(email) as User;
-//         AccessToken = generateJwtAccessToken({id: getJwtParams.id, name: getJwtParams.name, email: getJwtParams.email});
-//         RefreshToken = generateJwtRefreshToken({id: getJwtParams.id, name: getJwtParams.name, email: getJwtParams.email});
-//     }
-      
-//       reply.setCookie("refreshToken", RefreshToken, {
-//         httpOnly: true,
-//         secure: false,      
-//         sameSite: "lax",
-//         path: "/",           
-//         maxAge: 60 * 60 * 24 * 7, 
-//       })
-//       .status(201).status(201).send({
-//         message: "User added successfully",
-//         AccessToken: AccessToken,
-//         otp: otp,
-//         user: userInfo,
-//         code: "USER_ADDED_SUCCESS" });
-//     } catch (err: any) {
-//         console.error(err);
-//         reply.status(500).send({ error: "Internal server error!" });
-//     }
-//   });
 
 app.post("/api/v1/auth/profile/getProfileUser", async (request, reply) => {
   try {
@@ -796,33 +686,6 @@ app.post("/api/v1/auth/logout", async (request, reply) => {
   }
 });
 
-// app.post ("/auth/v1/verify-email", async (request, reply) => {
-//   try {
-//     const { otp } = request.body as { otp: string };
-    
-//     if (!otp) {
-//       return reply.status(400).send({ error: "OTP is required" });
-//     }
-
-//   }
-// });
-
-// app.get("/kafka", async (request, reply) => {
-//   await consumer.start(async (message) => {
-//     switch (message.value.event) {
-//       case "USER_CREATED":
-//         console.log("✅ User created event received:", message.value.user);
-//         break;
-  
-//       case "USER_UPDATED":
-//         console.log("✅ User updated:", message.value.user);
-//         break;
-  
-//       default:
-//         console.log("⚠️ Unknown event:", message.value);
-//     }
-//   });
-// });
 
 app.listen({ port: 3004, host: '0.0.0.0' }, (err, address) => {
   if (err) {
@@ -833,110 +696,3 @@ app.listen({ port: 3004, host: '0.0.0.0' }, (err, address) => {
 });
 
 await kafkaProducerService.connect();
-
-// app.post("/api/v1/auth/profile/getProfileUser", async (request, reply) => {
-//   try {
-//     const { id } = (request.body as {id: number});
-//     const user = db.prepare("SELECT * FROM users WHERE id = ?").get(id) as User | undefined;
-//     if (!user) {
-//       reply.status(401).send({ error: "Invalid user id", code: "INVALID_USER_ID" });
-//       return ;
-//     }
-//     const userInfo = {
-//       name: user.name,
-//       email: user.email,
-//       photoURL: user.photoURL,
-//       bgPhotoURL: user.bgPhotoURL,
-//       bio: user.bio
-//     }
-//     reply.status(201).send({ 
-//       message: "User data fetched successfully",
-//       user: userInfo,
-//       code: "USER_DATA_FETCHED_SUCCESS" });
-//   } catch (err) {
-//     console.error(err);
-//     reply.status(500).send({ error: "Internal server error" });
-//   }
-// });
-
-
-// app.post("/api/v1/auth/signup", async (request, reply) => {
-//     try {
-//       const { name, email, password, cpassword , key} = request.body as { name: string; email: string; password: string; cpassword: string; key?: string };
-    
-      
-//       let AccessToken: string = "";
-//       let RefreshToken: string = "";
-//       let userInfo: {id: number; name: string; email: string;} = {id: 0, name: "", email: ""};
-//       let otp: string = "";
-//       if (key === "KO")
-//         {
-//         if (!name || !email || !password || !cpassword) {
-//           reply.status(400).send({ error: "All fields are required" });
-//           return ;
-//         }
-//         const isNameExist = db.prepare("SELECT * FROM users WHERE name = ?").get(name);
-//         const isEmailExist = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
-//         if (isNameExist || isEmailExist)
-//         {
-//           if (isNameExist)
-//             reply.status(400).send({ error: "Name already exists", code: "NAME_ALR_EXIST"});
-//           if (isEmailExist)
-//             reply.status(400).send({ error: "Email already exists", code: "EMAIL_ALR_EXIST"});
-//           return ;
-//         }
-//         if (!strongPassword.test(password))
-//         {
-//           reply.status(400).send({ error: "Min 8 chars, 1 uppercase, 1 number, 1 symbol", code: "PASSWORD_NOT_STROMG"})
-//           return ;
-//         }
-//         if (password != cpassword)
-//         {
-//           reply.status(400).send({error: "cpassword not matching", code: "CPASSWORD_NOT_MATCHING"})
-//           return ;
-//         }
-
-//         //generate OTP
-//         otp = generateOTP();
-//         sendOTPEmail(email, otp);
-//       }
-//       else{
-//         //hashing password
-//         const hashedPassword = await bcrypt.hash(password, 10);
-//         //stor in db
-//         db.prepare("INSERT INTO users (name, email, password) VALUES (?, ?, ?)").run(name, email, hashedPassword);
-
-//         //save user info for sending back to client
-//         const row = db.prepare("SELECT * FROM users WHERE email = ?").get(email) as User;
-//         userInfo = {
-//           id: row.id,
-//           name: row.name,
-//           email: row.email
-//         }
-        
-//         //jwt token generation
-//         const getJwtParams = db.prepare("SELECT * FROM users WHERE email = ?").get(email) as User;
-//         AccessToken = generateJwtAccessToken({id: getJwtParams.id, name: getJwtParams.name, email: getJwtParams.email});
-//         RefreshToken = generateJwtRefreshToken({id: getJwtParams.id, name: getJwtParams.name, email: getJwtParams.email});
-//     }
-      
-//       reply.setCookie("refreshToken", RefreshToken, {
-//         httpOnly: true,
-//         secure: false,      
-//         sameSite: "lax",
-//         path: "/",           
-//         maxAge: 60 * 60 * 24 * 7, 
-//       })
-//       .status(201).status(201).send({
-//         message: "User added successfully",
-//         AccessToken: AccessToken,
-//         otp: otp,
-//         user: userInfo,
-//         code: "USER_ADDED_SUCCESS" });
-//     } catch (err: any) {
-//         console.error(err);
-//         reply.status(500).send({ error: "Internal server error!" });
-//     }
-//   });
-
-kafkaProducerService.connect();

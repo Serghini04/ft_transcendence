@@ -3,15 +3,17 @@ import { useOutletContext } from "react-router-dom";
 import { TicTacAPI, type User } from "./services/api";
 import { useOnlineGame } from "./hooks/useOnlineGame";
 import TicTacGame from "./TicTacGame";
-import { UseUserStore } from "../userAuth/zustand/useStore";
+import { UseTokenStore, UseUserStore } from "../userAuth/zustand/useStore";
 
 interface OutletContextType {
   isSidebarOpen?: boolean;
 }
 
+
 const OnlineTicTac = () => {
   const { isSidebarOpen } = useOutletContext<OutletContextType>();
-
+  
+  const { token } = UseTokenStore();
   const { user: authUser } = UseUserStore();
   const [user, setUser] = useState<User | null>(null);
 
@@ -33,7 +35,6 @@ const OnlineTicTac = () => {
     if (!authUser || user) return;
 
     if (!usernameToUse || usernameToUse.trim().length < 3) {
-    console.log('Username must be at least 3 characters');
       return;
     }
 
@@ -52,7 +53,7 @@ const OnlineTicTac = () => {
       } else {
         const created = await fetch(`/api/users/create`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ username: usernameToUse }),
           credentials: 'include'
         });
@@ -68,10 +69,9 @@ const OnlineTicTac = () => {
 
       if (!newUser) throw new Error('User not returned from API');
 
-      setUser(newUser);
+      // setUser(newUser);
     } catch (err) {
       console.error('Failed to login:', err);
-      alert(`Failed to login: ${err instanceof Error ? err.message : 'Unknown error'}. Check console for details.`);
     }
   };
 

@@ -3,7 +3,6 @@ import { useLocation , useNavigate } from "react-router-dom";
 import { verifyToken } from "../../globalUtils/verifyToken";
 import { UseTokenStore, UseUserStore } from "../../userAuth/zustand/useStore";
 import aiAvatarImg from "../../assets/images/aiAvatar.jpg";
-// import user1Img from "../../assets/images/aiAvatar.jpg";
 
 interface Player {
   id: number;
@@ -159,7 +158,6 @@ class AIPlayer {
     
     // AI can only refresh its view once per second
     if (currentTime - this.lastUpdateTime < this.updateInterval) {
-      // Use previous prediction with some drift
       const drift = (Math.random() - 0.5) * 10;
       if (isVertical) {
         this.targetPosition = this.predictedBallX + drift;
@@ -251,7 +249,6 @@ export default function Ai() {
   const { user } = UseUserStore();
   const navigate = useNavigate();
 
-  // Game options from navigation state
   const location = useLocation();
   const { map = "Classic", powerUps = false, speed = "Normal", difficulty = "medium" } = location.state || {};
 
@@ -282,7 +279,7 @@ export default function Ai() {
     // Fetch player data (for human player)
     const fetchUserProfile = async () => {
       if (!token || !user) {
-        console.error("❌ User not authenticated");
+        console.error("User not authenticated");
         navigate("/auth");
         return;
       }
@@ -298,7 +295,6 @@ export default function Ai() {
         const raw = await res.json();
         verifyToken(raw);
         
-        // Normalize backend response
         const data: Player = {
           id: raw.id,
           name: raw.username,
@@ -309,7 +305,6 @@ export default function Ai() {
           first: data,
           second: { id: 1, name: "AI Opponent", avatar: aiAvatarImg },
         });
-        console.log("Fetched user profile:", data);
       } catch (err) {
         console.error("Failed to fetch user profile:", err);
       }
@@ -343,7 +338,6 @@ export default function Ai() {
   useEffect(() => {
     winnerRef.current = winner;
     
-    // Restart game loop when winner is cleared (after reset)
     if (winner === null && loopRef.current) {
       loopRef.current();
     }
@@ -503,11 +497,9 @@ export default function Ai() {
 
       ctx.clearRect(0, 0, width, height);
 
-      // Background
       ctx.fillStyle = "rgba(0,0,0,0.8)";
       ctx.fillRect(0, 0, width, height);
 
-      // Center dashed line
       if (isVertical) {
         ctx.strokeStyle = "rgba(255,255,255,0.7)";
         ctx.setLineDash([20]);
@@ -524,13 +516,11 @@ export default function Ai() {
         ctx.stroke();
       }
 
-      // Ball
       ctx.fillStyle = theme.color;
       ctx.beginPath();
       ctx.arc(ball.x, ball.y, ball.size, 0, Math.PI * 2);
       ctx.fill();
 
-      // Paddles
       ctx.fillStyle = theme.color;
       ctx.beginPath();
       ctx.roundRect(leftPaddle.x, leftPaddle.y, leftPaddle.width, leftPaddle.height, 8);
@@ -540,7 +530,6 @@ export default function Ai() {
       ctx.roundRect(rightPaddle.x, rightPaddle.y, rightPaddle.width, rightPaddle.height, 8);
       ctx.fill();
 
-      // Draw power-up
       if (powerUps && powerUpRef.current.visible) {
         ctx.save();
         const pulse = 0.6 + 0.4 * Math.sin(Date.now() / 300);
@@ -595,22 +584,18 @@ export default function Ai() {
       }
 
       if (isVertical) {
-        // Human player controls (bottom paddle)
         if (keysPressed["arrowleft"]) leftPaddle.x -= leftPaddle.speed;
         if (keysPressed["arrowright"]) leftPaddle.x += leftPaddle.speed;
 
-        // AI controls (top paddle)
         if (aiKeysPressed.arrowleft) rightPaddle.x -= rightPaddle.speed;
         if (aiKeysPressed.arrowright) rightPaddle.x += rightPaddle.speed;
 
         leftPaddle.x = Math.max(0, Math.min(width - leftPaddle.width, leftPaddle.x));
         rightPaddle.x = Math.max(0, Math.min(width - rightPaddle.width, rightPaddle.x));
       } else {
-        // Human player controls (left paddle)
         if (keysPressed["arrowup"]) leftPaddle.y -= leftPaddle.speed;
         if (keysPressed["arrowdown"]) leftPaddle.y += leftPaddle.speed;
 
-        // AI controls (right paddle)
         if (aiKeysPressed.arrowup) rightPaddle.y -= rightPaddle.speed;
         if (aiKeysPressed.arrowdown) rightPaddle.y += rightPaddle.speed;
 
@@ -622,12 +607,10 @@ export default function Ai() {
       ball.y += ball.dy;
 
       if (isVertical) {
-        // Bounce off left/right
         if (ball.x - ball.size < 0 || ball.x + ball.size > width) {
           ball.dx *= -1;
         }
 
-        // Paddle collisions
         if (
           ball.y + ball.size > leftPaddle.y &&
           ball.x > leftPaddle.x &&
@@ -646,12 +629,10 @@ export default function Ai() {
           ball.y = rightPaddle.y + rightPaddle.height + ball.size;
         }
       } else {
-        // Bounce off top/bottom
         if (ball.y - ball.size < 0 || ball.y + ball.size > height) {
           ball.dy *= -1;
         }
 
-        // Paddle collisions
         if (
           ball.x - ball.size < leftPaddle.x + leftPaddle.width &&
           ball.y > leftPaddle.y &&
@@ -671,14 +652,12 @@ export default function Ai() {
         }
       }
 
-      // Power-up appearance timing
       const now = performance.now();
       if (now - lastPowerUpTime >= powerUpInterval + powerUpDuration) {
         spawnPowerUp();
         lastPowerUpTime = now;
       }
 
-      // Collision with power-up
       if (powerUps && powerUpRef.current.visible) {
         const p = powerUpRef.current;
         if (
@@ -697,7 +676,6 @@ export default function Ai() {
         }
       }
 
-      // Scoring
       if (!scoredRef.current && (ball.x + ball.size < 0 || (isVertical && ball.y - ball.size > height))) {
         ball.visible = false;
         scoredRef.current = true;

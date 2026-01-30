@@ -75,6 +75,7 @@ fclean: stop-all
 	@rm -f infra/data/user_auth/*.db infra/data/user_auth/*.sqlite infra/data/user_auth/*.sqlite3
 	@rm -f infra/data/game/*.db infra/data/game/*.sqlite infra/data/game/*.sqlite3
 	@rm -f infra/data/chat/*.db infra/data/chat/*.sqlite infra/data/chat/*.sqlite3
+	@rm -f infra/data/tictac/*.db infra/data/tictac/*.sqlite infra/data/tictac/*.sqlite3
 	@rm -f infra/data/leaderboard/*.db infra/data/leaderboard/*.sqlite infra/data/leaderboard/*.sqlite3
 	@echo "All SQLite databases cleaned!"
 

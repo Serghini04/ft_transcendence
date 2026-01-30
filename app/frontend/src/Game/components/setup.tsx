@@ -5,10 +5,8 @@ export default function OnlineSetup() {
     const navigate = useNavigate();
     const location = useLocation();
 
-    // const params = new URLSearchParams(location.search);
     const query = location.search.replace("?", "");
     const mode = query || "local";
-    console.log("Selected mode:", mode);
     
     const handleStart = () => {
         navigate(`/game/${mode}`, {
@@ -16,7 +14,6 @@ export default function OnlineSetup() {
         });
     };
 
-    // Game customization options
     const [map, setMap] = useState("Classic");
     const [powerUps, setPowerUps] = useState(false);
     const [speed, setSpeed] = useState("Normal");

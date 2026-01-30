@@ -22,7 +22,6 @@ await db.exec(`
 // Add metadata column if it doesn't exist (migration)
 try {
   await db.exec(`ALTER TABLE notifications ADD COLUMN metadata TEXT;`);
-  console.log("✅ Added metadata column to notifications table");
 } catch (error: any) {
   // Column already exists, ignore error
   if (!error.message?.includes("duplicate column name")) {

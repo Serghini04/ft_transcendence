@@ -227,7 +227,7 @@ const isPlayersTurn = isOnline ? currentGame?.currentTurn === playerSymbol : tru
                 <h2 className="text-3xl font-black text-cyan-400">Online Match</h2>
               </div>
               <p className="text-gray-400 text-sm">
-                {user?.username} {onlineProps?.isConnected ? '🟢 Online' : '🔴 Offline'}
+                {onlineProps?.isConnected ? '🟢 Online' : '🔴 Offline'}
               </p>
             </div>
 

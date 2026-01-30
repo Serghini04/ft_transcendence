@@ -83,7 +83,6 @@ export default function Profile()
               score: data.total_score || 0,
               conceded: data.goals_conceded || 0
             });
-            console.log("USER STATS DATA: ", data);
           } catch (err) {
             console.error("Error fetching user statistics:", err);
           }
@@ -119,7 +118,6 @@ export default function Profile()
             }
             
             setGameHistory(data.games || []);
-            console.log("GAME HISTORY DATA: ", data);
           } catch (err) {
             console.error("Error fetching game history:", err);
           }
@@ -153,10 +151,6 @@ export default function Profile()
           navigate('/home', { replace: true });
           return;
         }
-        
-        console.log("USER DATA SETTINGS: ", data);
-        console.log("🔍 DEBUG - Raw profileVisibility from backend:", data.user.profileVisibility, "Type:", typeof data.user.profileVisibility);
-        console.log("🔍 DEBUG - After Boolean conversion:", Boolean(data.user.profileVisibility));
         
         setUserInfo({
           name: data.user.name,

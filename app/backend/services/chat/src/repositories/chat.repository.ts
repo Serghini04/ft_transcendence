@@ -371,7 +371,6 @@ export class ChatRepository {
   }
 
   getPendingRequests(userId: number): { incoming: User[], outgoing: User[] } {
-    // Incoming requests (where userId is the receiver, not the sender)
     const incomingStmt = this.db.prepare(`
       SELECT u.id, u.full_name, u.avatar_url, u.bg_photo_url, u.bio
       FROM relationships r
@@ -389,7 +388,6 @@ export class ChatRepository {
       bio: string;
     }[];
 
-    // Outgoing requests (requests sent by userId)
     const outgoingStmt = this.db.prepare(`
       SELECT u.id, u.full_name, u.avatar_url, u.bg_photo_url, u.bio
       FROM relationships r

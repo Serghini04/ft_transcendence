@@ -119,7 +119,6 @@ export class KafkaProducerService {
       showNotifications: true,
     };
 
-    // Add metadata for friend request
     await this.producer.send({
       topic: "notifications",
       messages: [
@@ -162,9 +161,9 @@ export class KafkaProducerService {
           },
         ],
       });
-      console.log(`✅ Relationship event published successfully: ${event.action} (user1: ${event.user1_id}, user2: ${event.user2_id})`);
+      console.log(`Relationship event published successfully: ${event.action} (user1: ${event.user1_id}, user2: ${event.user2_id})`);
     } catch (error) {
-      console.error("❌ Failed to publish relationship event:", error);
+      console.error("Failed to publish relationship event:", error);
       throw error;
     }
   }

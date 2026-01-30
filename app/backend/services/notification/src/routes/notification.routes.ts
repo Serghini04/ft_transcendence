@@ -6,5 +6,4 @@ export async function notificationRoutes(app: FastifyInstance) {
   app.patch("/read-all", notificationController.markAllAsRead);
   app.post("/", notificationController.createNotification);
   app.post("/update-metadata", notificationController.updateNotificationMetadata);
-  // app.get("/unread/count", notificationController.getUnreadNotificationsCount);
 }

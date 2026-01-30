@@ -88,9 +88,6 @@ export function setupGameSocketGateway(app: FastifyInstance) {
       withCredentials: true,
       auth: { userId: user.id },
       transports: ["websocket", "polling"],
-    //   reconnection: true,
-    //   reconnectionAttempts: 5,
-    //   reconnectionDelay: 1000,
     });
 
     gameSocket.on("connect", () => {

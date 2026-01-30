@@ -4,6 +4,7 @@ import { useNotificationStore } from "../../notification/store/useNotificationSt
 import { useState, useEffect } from "react";
 import { UseUserStore, UseTokenStore } from "../../userAuth/zustand/useStore";
 import { useChatToast } from "../hooks/useChatToast";
+import { useNavigate } from "react-router-dom";
 
 
 export default function HistoryPanel({historyPanelId, isHistoryOpen, toggleHistory} : any) {
@@ -11,6 +12,7 @@ export default function HistoryPanel({historyPanelId, isHistoryOpen, toggleHisto
     const onlineUsers = useChatStore((s) => s.onlineUsers);
     const { user } = UseUserStore();
     const { token } = UseTokenStore();
+    const navigate = useNavigate();
     const { showSuccessToast, showErrorToast } = useChatToast();
     const [challengeStatus, setChallengeStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
     const [isBlocking, setIsBlocking] = useState(false);
@@ -19,10 +21,8 @@ export default function HistoryPanel({historyPanelId, isHistoryOpen, toggleHisto
 
     useEffect(() => {
       const fetchMatchHistory = async () => {
-        if (!selectedContact || !user || !token) return;
-        
-        console.log('Fetching match history:', { userId: user.id, opponentId: selectedContact.user.id });
-        
+        if (!selectedContact || !user || !token)
+          return;
         setLoading(true);
         try {
           const response = await fetch(`http://localhost:8080/api/v1/game/history/${user.id}/${selectedContact.user.id}`, {
@@ -36,7 +36,6 @@ export default function HistoryPanel({historyPanelId, isHistoryOpen, toggleHisto
           
           if (response.ok) {
             const data = await response.json();
-            console.log('Match history data:', data);
             setMatches(data.matches || []);
           } else {
             const errorData = await response.json().catch(() => ({}));
@@ -85,7 +84,10 @@ export default function HistoryPanel({historyPanelId, isHistoryOpen, toggleHisto
 
           {/* Avatar Section */}
           <div className="flex flex-col mt-16 items-center space-y-3">
-            <div className="w-32 h-32 rounded-full overflow-hidden border-2 border-gray-600">
+          <div 
+              className="w-32 h-32 rounded-full overflow-hidden border-2 border-gray-600 cursor-pointer hover:opacity-80 transition-opacity"
+              onClick={() => selectedContact && navigate(`/profile/${selectedContact.user.id}`)}
+            >
               {selectedContact?.avatarUrl ? (
                 <img
                   src={selectedContact.avatarUrl}
@@ -175,7 +177,6 @@ export default function HistoryPanel({historyPanelId, isHistoryOpen, toggleHisto
                 }
                 
                 setChallengeStatus('sending');
-                console.log('Sending challenge to user ID:', selectedContact.user.id);
                 
                 try {
                   const response = await fetch('http://localhost:8080/api/v1/game/challenge', {

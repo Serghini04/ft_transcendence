@@ -89,11 +89,9 @@ export const useChatStore = create<ChatStore>((set, get) => ({
         const currentSocket = get().socket;
 
         if (currentSocket?.connected) {
-            console.log("Socket already connected");
             return;
         }
         if (currentSocket) {
-            console.log("Disconnecting existing socket before connecting");
             currentSocket.removeAllListeners();
             currentSocket.disconnect();
         }
@@ -110,7 +108,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
             selectedContact: null
         });
 
-        console.log("Connecting to Gateway with userId:", userId);
         const socket = io("http://localhost:8080/chat", {
             withCredentials: true,
             auth: { token },
@@ -127,12 +124,9 @@ export const useChatStore = create<ChatStore>((set, get) => ({
         socket.io.on("error", (err) => console.error("Socket.IO manager error", err));
 
         socket.on("connect", () => {
-            console.log("Socket connected:", socket.id, "transport:", socket.io.engine.transport.name);
-
             const { selectedContact } = get();
             if (selectedContact) {
                 const chatId = getChatId(userId, selectedContact.user.id);
-                console.log("📨 Rejoining chat:", chatId);
                 socket.emit("chat:join", chatId);
             }
         });
@@ -190,12 +184,10 @@ export const useChatStore = create<ChatStore>((set, get) => ({
         });
         
         gameSocket.on('connect', () => {
-            console.log('Game socket connected for challenges:', gameSocket.id);
         });
         
         // Game challenge events
         gameSocket.on("game:challenge:received", (data) => {
-            console.log("🎮 Challenge received:", data);
             
             showToast({
                 message: `${data.challengerName} challenged you to a game! Click Accept to start playing.`,
@@ -213,7 +205,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
         });
         
         gameSocket.on("game:challenge:accepted", (data) => {
-            console.log("✅ Challenge accepted!", data);
             showToast({
                 message: 'Challenge accepted! Redirecting to game...',
                 type: 'success',
@@ -225,7 +216,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
         });
         
         gameSocket.on("game:challenge:declined", (data) => {
-            console.log("❌ Challenge declined", data);
             showToast({
                 message: 'Your challenge was declined',
                 type: 'info',
@@ -234,7 +224,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
         });
         
         gameSocket.on("game:challenge:unavailable", (data) => {
-            console.log("⚠️ Challenge unavailable", data);
             showToast({
                 message: data.reason || 'User is not available for a challenge',
                 type: 'error',
@@ -249,12 +238,10 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     disconnectSocket: () => {
         const { socket, gameSocket } = get();
         if (socket) {
-            console.log("Disconnecting chat socket");
             socket.removeAllListeners();
             socket.disconnect();
         }
         if (gameSocket) {
-            console.log("Disconnecting game socket");
             gameSocket.removeAllListeners();
             gameSocket.disconnect();
         }
@@ -266,7 +253,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     },
 
     resetStore: () => {
-        console.log("Resetting chat store completely");
         const { socket, gameSocket } = get();
         if (socket) {
             socket.removeAllListeners();
@@ -292,7 +278,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     toggleNotificationsMute: () => {
         const { isNotificationsMuted } = get();
         set({ isNotificationsMuted: !isNotificationsMuted });
-        console.log(`Notifications ${!isNotificationsMuted ? 'muted' : 'unmuted'}`);
     },
 
     setSelectedContact: (contact) => {
@@ -300,7 +285,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
 
         if (selectedContact && socket && loginId) {
             const oldChatId = getChatId(loginId, selectedContact.user.id);
-            console.log("Leaving chat:", oldChatId);
             socket.emit("chat:leave", oldChatId);
         }
 
@@ -311,10 +295,8 @@ export const useChatStore = create<ChatStore>((set, get) => ({
 
         if (contact && socket && loginId) {
             const newChatId = getChatId(loginId, contact.user.id);
-            console.log("Joining chat:", newChatId);
             socket.emit("chat:join", newChatId);
             
-
             get().markMessagesAsSeen(contact.user.id);
         }
     },
@@ -374,14 +356,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     handleIncomingMessage: (messageData) => {
         const { from, message, timestamp, id } = messageData;
         const { selectedContact, loginId, messages } = get();
-
-        console.log("Current state:", { 
-            from, 
-            loginId, 
-            selectedContactId: selectedContact?.user.id,
-            hasSelectedContact: !!selectedContact,
-            currentMessagesCount: messages.length
-        });
 
         if (from === loginId)
             return;
@@ -469,7 +443,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
                 }));
             }
         }
-        // Clean up any duplicates
         get().deduplicateMessages();
     },
 
@@ -553,7 +526,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
                 set({ contacts });
                 get().initializeUnseenCounts(contacts);
                 
-                // Update selected contact if it exists
                 const currentSelectedContact = get().selectedContact;
                 if (currentSelectedContact) {
                     const updatedSelectedContact = contacts.find(
@@ -618,7 +590,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     },
 
     refreshContacts: async () => {
-        // Use fetchContacts to update both contacts list and selectedContact
         await get().fetchContacts();
     },
 
@@ -626,7 +597,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
         const { loginId, selectedContact } = get();
         
         if (loginId === data.userId) {
-            console.log("You have been blocked by user:", data.blockedBy);
             get().refreshContacts();
             if (selectedContact && selectedContact.user.id === data.blockedBy) {
                 showToast({
@@ -637,7 +607,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
             }
         }
         else if (loginId === data.blockedBy) {
-            console.log("Block confirmed from server for user:", data.userId);
             get().refreshContacts();
         }
     },
@@ -645,7 +614,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     handleUnblockEvent: (data: { userId: number; unblockedBy: number }) => {
         const { loginId, selectedContact } = get();
         if (loginId === data.userId) {
-            console.log("You have been unblocked by user:", data.unblockedBy);
             get().refreshContacts();
             if (selectedContact && selectedContact.user.id === data.unblockedBy) {
                 showToast({
@@ -656,7 +624,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
             }
         }
         else if (loginId === data.unblockedBy) {
-            console.log("Unblock confirmed from server for user:", data.userId);
             get().refreshContacts();
         }
     },

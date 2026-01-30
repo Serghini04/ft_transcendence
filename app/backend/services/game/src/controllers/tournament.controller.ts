@@ -10,6 +10,7 @@ import {
 import { randomUUID } from 'crypto';
 import { checkAndAdvanceWinners } from './game.controller';
 import * as http from 'http';
+import { kafkaProducerService } from '../kafka/producer';
 
 // Helper to send notification via HTTP
 async function sendNotification(
@@ -22,7 +23,6 @@ async function sendNotification(
   return new Promise((resolve) => {
     const data = JSON.stringify({ userId, title, message, type, metadata });
     
-    console.log('🔔 sendNotification called:', { userId, title, hostname: 'notification-service', port: 3006 });
     
     const options = {
       hostname: 'notification-service',
@@ -36,12 +36,10 @@ async function sendNotification(
     };
 
     const req = http.request(options, (res: http.IncomingMessage) => {
-      console.log('🔔 HTTP response status:', res.statusCode);
       resolve(res.statusCode === 201);
     });
 
     req.on('error', (err) => {
-      console.error('🔔 HTTP request error:', err.message);
       resolve(false);
     });
 
@@ -206,8 +204,8 @@ const startTournament = (tournamentId: string) => {
 
       insertMatch.run(
         tournamentId,
-        1, // Round 1
-        i + 1, // Match position
+        1,
+        i + 1,
         player1.user_id,
         player2.user_id,
         startedAt
@@ -223,15 +221,14 @@ const startTournament = (tournamentId: string) => {
           tournamentId,
           round,
           position,
-          null, // TBD from previous round
-          null, // TBD from previous round
+          null,
+          null,
           null
         );
       }
       matchesInPreviousRound = matchesInThisRound;
     }
 
-    console.log(`🏆 Tournament ${tournamentId} started with ${maxPlayers} players`);
   } catch (error) {
     console.error('Error starting tournament:', error);
   }
@@ -307,11 +304,7 @@ export const joinTournament = async (
     // Check if tournament is now full and start it
     if (updatedTournament.current_players >= updatedTournament.max_players) {
       // Tournament is full - start it!
-      console.log(`🚀 Tournament ${tournamentId} is full! Starting...`);
       startTournament(tournamentId);
-      console.log(`✅ Tournament ${tournamentId} start complete`);
-    } else {
-      console.log(`⏳ Tournament ${tournamentId} waiting: ${updatedTournament.current_players}/${updatedTournament.max_players} players`);
     }
 
     return reply.send({
@@ -356,9 +349,7 @@ export const leaveTournament = async (
 
     // Handle leaving during waiting status (before tournament starts)
     if (tournament.status === 'waiting') {
-      // Check if user is creator
       if (tournament.creator_id === userId) {
-        // If creator leaves, delete the entire tournament
         const deleteTournament = db.prepare('DELETE FROM tournaments WHERE id = ?');
         deleteTournament.run(tournamentId);
 
@@ -407,9 +398,7 @@ export const leaveTournament = async (
 
     // Handle leaving during in_progress status (forfeit)
     if (tournament.status === 'in_progress') {
-      console.log(`🚪 User ${userId} leaving active tournament ${tournamentId} (forfeit)`);
 
-      // Find any active match where user is playing (no winner yet)
       const activeMatch = db.prepare(`
         SELECT * FROM tournament_matches 
         WHERE tournament_id = ? 
@@ -421,12 +410,8 @@ export const leaveTournament = async (
       `).get(tournamentId, userId, userId) as any;
 
       if (activeMatch) {
-        // User has an active match - mark opponent as winner (forfeit)
         const opponentId = activeMatch.player1_id === userId ? activeMatch.player2_id : activeMatch.player1_id;
         
-        console.log(`⚠️ Forfeit: User ${userId} forfeits match ${activeMatch.id}, opponent ${opponentId} wins`);
-
-        // Determine scores based on who forfeited
         const score1 = activeMatch.player1_id === opponentId ? 5 : 0;
         const score2 = activeMatch.player2_id === opponentId ? 5 : 0;
 
@@ -442,10 +427,8 @@ export const leaveTournament = async (
 
         updateMatch.run(opponentId, score1, score2, Date.now(), activeMatch.id);
 
-        console.log(`✅ Match ${activeMatch.id} updated: Winner ${opponentId} by forfeit (${score1}-${score2})`);
 
-        // Save game result to games table
-        saveGameResult(db, {
+        const gameResult = {
           gameId: `tournament-${tournamentId}-${activeMatch.id}`,
           mode: 'tournament',
           player1Id: activeMatch.player1_id,
@@ -454,15 +437,17 @@ export const leaveTournament = async (
           score1: score1,
           score2: score2,
           createdAt: Date.now()
-        });
+        };
 
-        console.log(`💾 Forfeit game saved to database`);
+        saveGameResult(db, gameResult);
+
+        kafkaProducerService.publishGameFinishedEvent(gameResult);
+
 
         // Notify opponent via socket that they won by forfeit
         const namespace = request.server.io.of('/game');
         const roomId = `tournament-${tournamentId}-${activeMatch.id}`;
         
-        console.log(`📢 Emitting forfeit win to room: ${roomId}`);
         namespace.to(roomId).emit('opponentForfeited', {
           winnerId: opponentId,
           message: 'Your opponent left the tournament. You win by forfeit!',
@@ -470,14 +455,10 @@ export const leaveTournament = async (
           tournamentId: tournamentId
         });
 
-        // Check if we need to advance winners to next round
         await checkAndAdvanceWinners(db, tournamentId, activeMatch.id);
       } else {
-        console.log(`ℹ️ User ${userId} already eliminated or no active match - can leave freely`);
+        console.log(`User ${userId} already eliminated or no active match - can leave freely`);
       }
-
-      // Keep participant in database (they stay as a participant who lost)
-      console.log(`✅ User ${userId} forfeited tournament ${tournamentId} - marked as loser in match`);
 
       return reply.send({
         success: true,
@@ -518,7 +499,7 @@ export const getTournamentBracket = async (
       SELECT 
         tp.tournament_id,
         tp.user_id,
-        tp.username,
+        COALESCE(u.name, tp.username) as username,
         tp.joined_at,
         tp.seed,
         u.avatar
@@ -605,7 +586,6 @@ export const getUserFriends = async (
 
   try {
     // Get friends where user is either user1_id or user2_id and type is 'friend'
-    // Using UNION to get friends from both directions
     const friends = db.prepare(`
       SELECT DISTINCT
         u.id,
@@ -673,7 +653,6 @@ export const inviteFriendsToTournament = async (
 
     // Create invitation for each friend
     for (const friendId of friendIds) {
-      // Check if friend already joined
       const existing = db.prepare(`
         SELECT * FROM tournament_participants 
         WHERE tournament_id = ? AND user_id = ?
@@ -684,7 +663,6 @@ export const inviteFriendsToTournament = async (
         continue;
       }
 
-      // Check if invitation already exists (any status)
       const existingInvite = db.prepare(`
         SELECT * FROM tournament_invitations 
         WHERE tournament_id = ? AND invitee_id = ?
@@ -695,7 +673,6 @@ export const inviteFriendsToTournament = async (
           alreadyInvited.push(friendId);
           continue;
         } else if (existingInvite.status === 'declined') {
-          // Update status back to 'pending' and reset responded_at
           db.prepare(`
             UPDATE tournament_invitations 
             SET status = 'pending', responded_at = NULL, created_at = ?
@@ -708,7 +685,7 @@ export const inviteFriendsToTournament = async (
           const inviter = db.prepare('SELECT name FROM users WHERE id = ?').get(userId) as { name: string } | undefined;
           const inviterName = inviter?.name || 'Someone';
 
-          request.log.info(`📨 Re-sending notification to user ${friendId} for tournament ${tournament.name}`);
+          request.log.info(`Re-sending notification to user ${friendId} for tournament ${tournament.name}`);
           const notificationSent = await sendNotification(
             friendId,
             'Tournament Invitation',
@@ -721,10 +698,9 @@ export const inviteFriendsToTournament = async (
               tournamentName: tournament.name 
             }
           );
-          request.log.info(`📨 Notification sent: ${notificationSent ? 'SUCCESS' : 'FAILED'}`);
+          request.log.info(`Notification sent: ${notificationSent ? 'SUCCESS' : 'FAILED'}`);
           continue;
         } else {
-          // If status is 'accepted' or something else, treat as already joined
           alreadyJoined.push(friendId);
           continue;
         }
@@ -753,7 +729,7 @@ export const inviteFriendsToTournament = async (
       const inviter = db.prepare('SELECT name FROM users WHERE id = ?').get(userId) as { name: string } | undefined;
       const inviterName = inviter?.name || 'Someone';
 
-      request.log.info(`📨 Sending notification to user ${friendId} for tournament ${tournament.name}`);
+      request.log.info(`Sending notification to user ${friendId} for tournament ${tournament.name}`);
       const notificationSent = await sendNotification(
         friendId,
         'Tournament Invitation',
@@ -766,7 +742,7 @@ export const inviteFriendsToTournament = async (
           tournamentName: tournament.name 
         }
       );
-      request.log.info(`📨 Notification sent: ${notificationSent ? 'SUCCESS' : 'FAILED'}`);
+      request.log.info(`Notification sent: ${notificationSent ? 'SUCCESS' : 'FAILED'}`);
     }
 
     return reply.send({
@@ -948,12 +924,7 @@ export const acceptTournamentInvitation = async (
 
     // Check if tournament is now full and start it
     if (updatedTournament.current_players >= updatedTournament.max_players) {
-      // Tournament is full - start it!
-      console.log(`🚀 Tournament ${invitation.tournament_id} is full (via invitation)! Starting...`);
       startTournament(invitation.tournament_id);
-      console.log(`✅ Tournament ${invitation.tournament_id} start complete`);
-    } else {
-      console.log(`⏳ Tournament ${invitation.tournament_id} waiting: ${updatedTournament.current_players}/${updatedTournament.max_players} players`);
     }
 
     // Update notification metadata to mark invitation as accepted

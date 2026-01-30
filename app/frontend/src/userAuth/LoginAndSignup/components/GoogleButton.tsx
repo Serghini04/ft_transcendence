@@ -25,7 +25,6 @@ export default function GoogleButton(props :any) {
 
 				const data = await res.json();
 
-				// console.log("Google auth response data:--------------------------------->", data);
 				if (data.code === "USER_ADDED_SUCCESS")
 				{
 					// set token
@@ -33,7 +32,6 @@ export default function GoogleButton(props :any) {
 					// set user info
 					setUser({id: data.user.id, name: data.user.name, email: data.user.email});
 					navigate("/home");
-					console.log("Signup successful:", data);
 				}
 				else if (data.error)
 					setErrorMsg(data.error);

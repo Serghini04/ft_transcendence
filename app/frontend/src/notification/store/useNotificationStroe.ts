@@ -86,7 +86,6 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
     });
 
     socket.on("connect", () => {
-      console.log("Socket connected:", socket.id);
       set({ socket, error: null });
       
       get().fetchNotifications();
@@ -98,7 +97,6 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
     });
 
     socket.on("disconnect", (reason) => {
-      console.log("Socket disconnected:", reason);
       if (reason === "io server disconnect")
         socket.connect();
     });
@@ -168,7 +166,6 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
   disconnectSocket: () => {
     const socket = get().socket;
     if (socket) {
-      console.log("Disconnecting socket");
       socket.removeAllListeners();
       socket.disconnect();
       set({
@@ -274,8 +271,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
   },
 
   markAsRead: async (notificationId: number) => {
-    // For now, just update locally without calling API
-    // Tournament invitations are handled by accept/decline actions
+
     const { notifications } = get();
     const updated = notifications.map((n) =>
       n.id === notificationId ? { ...n, read: true } : n

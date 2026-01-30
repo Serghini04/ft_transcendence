@@ -4,7 +4,6 @@ const KAFKA_BROKER = process.env.KAFKA_BROKER || "kafka:9092";
 const KAFKA_CLIENT_ID = process.env.KAFKA_CLIENT_ID || "game-service";
 
 
-// to check about id or gameid after
 export interface GameFinishedEvent {
   gameId: string;
   mode: string;
@@ -62,22 +61,16 @@ export class KafkaProducerService {
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
         await this.connect();
-        console.log(`✅ Kafka connected successfully on attempt ${attempt}`);
         return;
       } catch (error: any) {
         const isLastAttempt = attempt === maxRetries;
         const delay = initialDelay * Math.pow(2, attempt - 1);
         
-        console.log(
-          `⚠️ Kafka connection attempt ${attempt}/${maxRetries} failed: ${error.message}`
-        );
-        
         if (isLastAttempt) {
-          console.error('❌ Max Kafka connection retries reached. Service will continue without Kafka.');
+          console.error('Max Kafka connection retries reached. Service will continue without Kafka.');
           throw error;
         }
         
-        console.log(`🔄 Retrying in ${delay}ms...`);
         await this.sleep(delay);
       }
     }
@@ -89,7 +82,6 @@ export class KafkaProducerService {
     try {
       await this.producer.disconnect();
       this.isConnected = false;
-      console.log("Kafka producer disconnected");
     } catch (error) {
       console.error("Failed to disconnect Kafka producer:", error);
     }
@@ -150,9 +142,8 @@ export class KafkaProducerService {
           },
         ],
       });
-      console.log(`✅ Game finished event published: ${event.gameId}`);
     } catch (error) {
-      console.error(`❌ Failed to publish game finished event: ${event.gameId}`, error);
+      console.error(`Failed to publish game finished event: ${event.gameId}`, error);
     }
   }
 }

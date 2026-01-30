@@ -65,12 +65,12 @@ export class KafkaProducerService {
 
   async publishUserCreated(event: UserEvent): Promise<void> {
     if (!this.isConnected) {
-      console.error("❌ Cannot publish event: Producer not connected");
+      console.error("Cannot publish event: Producer not connected");
       return;
     }
 
     try {
-      console.log("📤 Publishing event to Kafka topic 'UserCreated':", event);
+      console.log("Publishing event to Kafka topic 'UserCreated':", event);
       await this.producer.send({
         topic: "UserCreated",
         messages: [
@@ -83,21 +83,21 @@ export class KafkaProducerService {
           },
         ],
       });
-      console.log(`✅ UserCreated event published successfully for user ${event.userId}`);
+      console.log(`UserCreated event published successfully for user ${event.userId}`);
     } catch (error) {
-      console.error("❌ Failed to publish UserCreated event:", error);
+      console.error("Failed to publish UserCreated event:", error);
       throw error;
     }
   } 
 
   async publishUserUpdated(event: UserEvent): Promise<void> {
     if (!this.isConnected) {
-      console.error("❌ Cannot publish event: Producer not connected");
+      console.error("Cannot publish event: Producer not connected");
       return;
     }
 
     try {
-      console.log("📤 Publishing event to Kafka topic 'UserUpdated':", event);
+      console.log("Publishing event to Kafka topic 'UserUpdated':", event);
       await this.producer.send({
         topic: "userUpdated",
         messages: [
@@ -110,28 +110,12 @@ export class KafkaProducerService {
           },
         ],
       });
-      console.log(`✅ UserUpdated event published successfully for user ${event.userId}`);
+      console.log(`UserUpdated event published successfully for user ${event.userId}`);
     } catch (error) {
-      console.error("❌ Failed to publish UserUpdated event:", error);
+      console.error("Failed to publish UserUpdated event:", error);
       throw error;
     }
   }
 }
-  
-//   async publishNewMessageNotification(recipientId: number, senderName: string, messagePreview: string, timestamp: Date | string): Promise<void> {
-//     const event: NotificationEvent = {
-//       userId: recipientId,
-//       title: `New message from ${senderName}`,
-//       message: messagePreview.length > 50 
-//         ? messagePreview.substring(0, 50) + "..." 
-//         : messagePreview,
-//       type: "message",
-//       timestamp: timestamp instanceof Date ? timestamp.toISOString() : timestamp,
-//     };
-
-//     console.log(`Publishing notification event:`, event);
-//     await this.publishNotification(event);
-//   }
-// }
 
 export const kafkaProducerService = new KafkaProducerService();

@@ -51,7 +51,6 @@ export default function ModifyUserInformation(props: params) {
             credentials: "include"
         });
         const data_one = await res_one.json();
-        console.log(data_one.photoURL, data_one.bgPhotoURL);
         verifyToken(data_one);
 
         const finalPhotoURL = data_one.photoURL || profileImageDataUrl;

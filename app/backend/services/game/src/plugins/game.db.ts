@@ -16,25 +16,13 @@ export interface GameData {
 }
 
 
-// -------------------------
-// Plugin
-// -------------------------
-
-// export  const db = new Database("./src/db/game.sqlite");
-
 export const db: Database.Database = new Database("./src/db/game.sqlite");
 
 // Initialize database
 db.pragma("foreign_keys = ON");
 db.pragma("journal_mode = WAL");
+db.pragma("busy_timeout = 5000");
 
-// Drop old tables with incorrect structure (remove this after first run)
-// try {
-//   db.prepare(`DROP TABLE IF EXISTS games`).run();
-//   console.log("🗑️  Dropped old games table");
-// } catch (error) {
-//   console.log("⚠️  Could not drop games table:", error);
-// }
 
 // Create tables if they don't exist
 const createTables = (db: Database.Database) => {
@@ -139,7 +127,6 @@ const createTables = (db: Database.Database) => {
     CREATE INDEX IF NOT EXISTS idx_matches_round ON tournament_matches(tournament_id, round);
   `);
 
-  // Relationships table (synced from chat service via Kafka)
   db.exec(`
     CREATE TABLE IF NOT EXISTS relationships (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -161,7 +148,6 @@ const createTables = (db: Database.Database) => {
     CREATE INDEX IF NOT EXISTS idx_relationships_type ON relationships(type);
   `);
 
-  // Tournament invitations table
   db.exec(`
     CREATE TABLE IF NOT EXISTS tournament_invitations (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -185,33 +171,10 @@ const createTables = (db: Database.Database) => {
 
 // Execute table creation
 createTables(db);
-console.log("✅ Database tables initialized (including tournaments)");
 
-// Seed users FIRST (before relationships)
-// const seedUsers = () => {
-//   const userInsert = db.prepare(`
-//     INSERT OR IGNORE INTO users (id, name, avatar, level) VALUES (?, ?, ?, ?)
-//   `);
-  
-//   userInsert.run('1', 'User 1', '', 0);
-//   userInsert.run('2', 'User 2', '', 0);
-//   userInsert.run('3', 'User 3', '', 0);
-//   userInsert.run('4', 'User 4', '', 0);
-  
-//   console.log("✅ Users seeded");
-// };
 
-// Only seed if there are no users yet
-// const userCount = db.prepare("SELECT COUNT(*) as count FROM users").get() as { count: number };
-// if (userCount.count === 0) {
-//   seedUsers();
-// }
 
-console.log("ℹ️ Relationships will be synced from chat service via Kafka");
-
-// -------------------------
 // Game operations
-// -------------------------
 export const saveGameResult = (db: Database.Database, gameData: GameData) => {
   const stmt = db.prepare(`
     INSERT INTO games (

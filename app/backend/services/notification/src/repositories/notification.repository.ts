@@ -62,7 +62,6 @@ export class NotificationRepository {
       VALUES (?, ?, ?, ?, ?, 0, datetime('now'))
     `);
 
-    // Convert userId to string since database expects TEXT
     const userIdStr = String(userId);
     const metadataStr = metadata ? JSON.stringify(metadata) : null;
     const result = stmt.run(userIdStr, title, message, type, metadataStr);

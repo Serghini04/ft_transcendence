@@ -8,6 +8,9 @@ export async function gameService(app: FastifyInstance) {
     upstream: "http://game-service:3005",
     prefix: "/api/v1/game",
     rewritePrefix: "/api/v1/game",
+    // http: {
+    //   requestTimeout: 10000, // 10 second timeout for requests
+    // },
     
     preHandler: async (req: FastifyRequest, reply: FastifyReply) => {
       req.headers["x-user-id"] = String(req.user?.id);

@@ -1,4 +1,5 @@
 import { CircleEllipsis, PanelLeftOpen } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useChatStore } from "../store/useChatStore";
 import { useNotificationStore } from "../../notification/store/useNotificationStroe";
 
@@ -8,6 +9,7 @@ export default function ChatHeader({
 }: any) {
   const { selectedContact } = useChatStore();
   const onlineUsers = useNotificationStore((s) => s.onlineUsers);
+  const navigate = useNavigate();
   
   return (
     <div className="flex h-16 justify-between items-center px-4 md:px-6 py-4 border-b-2 border-[#27445E]">
@@ -21,15 +23,18 @@ export default function ChatHeader({
         {selectedContact ? (
           <>
             {/* User Avatar */}
-            <div className="relative flex-shrink-0">
+            <div 
+              className="relative flex-shrink-0 cursor-pointer"
+              onClick={() => navigate(`/profile/${selectedContact.user.id}`)}
+            >
               {selectedContact.user.avatarUrl ? (
                 <img
                   src={selectedContact.user.avatarUrl}
                   alt={`${selectedContact.user.fullName || "User"}'s Avatar`}
-                  className="w-12 h-12 rounded-full object-cover"
+                  className="w-12 h-12 rounded-full object-cover hover:opacity-80 transition-opacity"
                 />
               ) : (
-                <div className="w-11 h-11 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-white font-semibold border-2 border-emerald-500">
+                <div className="w-11 h-11 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-white font-semibold border-2 border-emerald-500 hover:opacity-80 transition-opacity">
                   {selectedContact.user.fullName?.[0] || "?"}
                 </div>
               )}

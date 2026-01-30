@@ -35,14 +35,13 @@ export default function Online() {
 
   const [socket, setSocket] = useState<Socket | null>(null);
   const [waiting, setWaiting] = useState(true);
-  const [winner, setWinner] = useState<string | null>(null); // Store user ID, not side
+  const [winner, setWinner] = useState<string | null>(null);
   const [time, setTime] = useState(0);
   const [restartReady, setRestartReady] = useState({ left: false, right: false });
   const [waitingForRestart, setWaitingForRestart] = useState(false);
   const [forfeitWin, setForfeitWin] = useState(false);
   const [opponentLeftPostGame, setOpponentLeftPostGame] = useState(false);
   
-  // User profiles
   const [yourProfile, setYourProfile] = useState<UserProfile | null>(null);
   const [opponentProfile, setOpponentProfile] = useState<UserProfile | null>(null);
   const [winnerProfile, setWinnerProfile] = useState<UserProfile | null>(null);
@@ -62,7 +61,6 @@ export default function Online() {
   const { map = "Classic", powerUps = false, speed = "Normal" } = location.state || {};
   const typedMap = ["Classic", "Desert", "Chemistry"].includes(map) ? map as MapType : "Classic";
 
-  // Check if this is a challenge game (roomId in URL params)
   const searchParams = new URLSearchParams(location.search);
   const roomId = searchParams.get('roomId');
   const isChallenge = !!roomId;
@@ -87,14 +85,12 @@ export default function Online() {
   // Connect to Socket.IO
   useEffect(() => {
     const init = async () => {
-      // Check if user is authenticated
       if (!token || !user) {
-        console.error("❌ User not authenticated");
+        console.error("User not authenticated");
         navigate("/auth");
         return;
       }
   
-      // Fetch user data
       try {
         const res = await fetch(`http://localhost:8080/api/v1/game/user/${user.id}`, {
           method: "GET",
@@ -106,7 +102,6 @@ export default function Online() {
         const raw = await res.json();
         verifyToken(raw);
         
-        // Normalize backend response
         const data: UserProfile = {
           id: raw.id,
           name: raw.username,
@@ -115,13 +110,11 @@ export default function Online() {
         
         setYourProfile(data);
         yourProfileRef.current = data;
-        console.log("---------> : Fetched user profile:", data); // Log data, not state
       } catch (err) {
         console.error("Failed to fetch user profile:", err);
         return;
       }
       
-      // Connect to the /game namespace on the API Gateway so events reach the game service
       const s = io("http://localhost:8080/game", {
         path: "/socket.io",
         transports: ["websocket"],
@@ -129,24 +122,19 @@ export default function Online() {
         extraHeaders: { Authorization: `Bearer ${token}` },
       });
       setSocket(s);
-      socketRef.current = s; // Store in ref for cleanup
+      socketRef.current = s;
       
       
-      s.on("connect", () => console.log("🔗 Connected:", s.id));
+      s.on("connect", () => {});
       s.on("waiting", () => setWaiting(true));
   
-      // Handle rejoining after forfeit
       s.on("rejoinAfterForfeit", async ({ winnerId, loserId, reason, position }: { winnerId: string, loserId: string, reason: string, position?: "left" | "right" }) => {
-        console.log("⚠️ Rejoined after forfeit - showing game result");
         
         const currentYourProfile = yourProfileRef.current;
-        
-        // Set player position if provided
         if (position) {
           playerPositionRef.current = position;
         }
         
-        // Set game as over with forfeit
         setWinner(winnerId);
         winnerRef.current = winnerId;
         setForfeitWin(true);
@@ -154,7 +142,6 @@ export default function Online() {
         
         const opponentId = currentYourProfile?.id === winnerId ? loserId : winnerId;
         
-        // Fetch opponent profile
         try {
           const res = await fetch(`http://localhost:8080/api/v1/game/user/${opponentId}`, {
             method: "GET",
@@ -174,12 +161,10 @@ export default function Online() {
           
           setOpponentProfile(opponentData);
           opponentProfileRef.current = opponentData;
-          console.log("---------> : Fetched opponent profile after forfeit:", opponentData);
         } catch (err) {
           console.error("Failed to fetch opponent profile:", err);
         }
         
-        // Fetch winner profile 
         try {
           const res = await fetch(`http://localhost:8080/api/v1/game/user/${winnerId}`, {
             method: "GET",
@@ -198,32 +183,24 @@ export default function Online() {
           };
           
           setWinnerProfile(winnerData);
-          console.log("---------> : Fetched winner profile after forfeit:", winnerData);
         } catch (err) {
           console.error("Failed to fetch winner profile:", err);
-          // Fallback to basic profile
           setWinnerProfile({
             id: winnerId,
             name: "Opponent",
             avatar: ""
           });
         }
-        
-        console.log("-----> current user: ", currentYourProfile);
-        console.log("-----> opponent: ", opponentProfileRef.current);
-        console.log("📺 Showing forfeit result screen");
       });
 
       s.on("start", async ({ opponentId, yourId, position }: { opponentId: string, yourId: string, position: "left" | "right" }) => {
-        console.log("🚀 Match started - Position:", position);
         playerPositionRef.current = position;
         
         const currentYourProfile = yourProfileRef.current;
         if (currentYourProfile && currentYourProfile.id !== yourId) {
-          console.error("⚠️ Your ID mismatch:", currentYourProfile.id, yourId);
+          console.error("Your ID mismatch:", currentYourProfile.id, yourId);
         }
         
-        // Fetch opponent profile
         try {
           const res = await fetch(`http://localhost:8080/api/v1/game/user/${opponentId}`, {
             method: "GET",
@@ -243,7 +220,6 @@ export default function Online() {
           
           setOpponentProfile(opponentData);
           opponentProfileRef.current = opponentData;
-          console.log("---------> : Fetched opponent profile:", opponentData);
         } catch (err) {
           console.error("Failed to fetch opponent profile:", err);
         }
@@ -263,26 +239,20 @@ export default function Online() {
         const currentYourProfile = yourProfileRef.current;
         const currentOpponentProfile = opponentProfileRef.current;
         
-        console.log("🏁 Game Over! Winner:", winnerId === currentYourProfile?.id ? currentYourProfile : currentOpponentProfile);
-
         setWinner(winnerId);
         winnerRef.current = winnerId;
         
-        // Determine winner/loser from existing profiles
         if (currentYourProfile && currentOpponentProfile) {
           if (winnerId === currentYourProfile.id) {
             setWinnerProfile(currentYourProfile);
-            console.log("🏆 You won!");
           } else {
             setWinnerProfile(currentOpponentProfile);
-            console.log("😞 You lost to", currentOpponentProfile.name);
           }
         }
       });
 
       s.on("restartReady", ({ leftReady, rightReady }: { leftReady: boolean, rightReady: boolean }) => {
         setRestartReady({ left: leftReady, right: rightReady });
-        console.log("Restart ready status:", { leftReady, rightReady });
       });
 
       s.on("gameRestarted", () => {
@@ -294,17 +264,14 @@ export default function Online() {
         setForfeitWin(false);
         setOpponentLeftPostGame(false);
         setWinnerProfile(null);
-        console.log("🔄 Game restarted!");
       });
 
       s.on("opponentLeftPostGame", () => {
-        console.log("⚠️ Opponent left after game over");
         setOpponentLeftPostGame(true);
         setWaitingForRestart(false);
       });
 
       s.on("opponentDisconnected", ({ winnerId, gameActive }: { winnerId: string, reason: string, gameActive: boolean }) => {
-        console.log("⚠️ Opponent disconnected", { gameActive });
         const currentYourProfile = yourProfileRef.current;
         const currentOpponentProfile = opponentProfileRef.current;
         
@@ -312,14 +279,12 @@ export default function Online() {
         winnerRef.current = winnerId;
         setWaitingForRestart(false);
         
-        // Only set forfeitWin if game was active (not after game over)
         if (gameActive) {
           setForfeitWin(true);
         } else {
           setOpponentLeftPostGame(true);
         }
         
-        // Set winner/loser profiles
         if (currentYourProfile && currentOpponentProfile) {
           if (winnerId === currentYourProfile.id) {
             setWinnerProfile(currentYourProfile);
@@ -330,7 +295,7 @@ export default function Online() {
       });
 
       s.on("end", () => {
-        alert("Opponent disconnected");
+        console.error("Disconnected by server");
         setWaiting(true);
     
         return () => s.disconnect();
@@ -338,20 +303,15 @@ export default function Online() {
       
       if (!isChallenge) {
         s.emit("joinGame", { userId: user.id, options: { map, powerUps, speed, mode: 'online' } });
-        console.log("Joining game with settings:", { map, powerUps, speed });
       } else {
-        // For challenge mode, join the specific room
         s.emit("joinChallengeRoom", { roomId, userId: user.id });
-        console.log("Joining challenge room:", roomId);
       }
     };
   
-    init(); // Call the async function
+    init();
 
-    // Cleanup on unmount (when user navigates away, reloads, or closes tab)
     return () => {
       if (socketRef.current) {
-        console.log("🚪 Component unmounting - disconnecting socket");
         socketRef.current.disconnect();
         socketRef.current = null;
       }
@@ -359,9 +319,7 @@ export default function Online() {
   }, []);
   
 
-  // Handle paddle movement - continuous movement while key is held
   useEffect(() => {
-    // console.log("Setting up paddle movement listeners started");
     if (!socket || waiting) return;
 
     const keysPressed: Record<string, boolean> = {};
@@ -378,7 +336,6 @@ export default function Online() {
       }
     };
 
-    // Send movement updates continuously while keys are held
     const moveInterval = setInterval(() => {
       if (keysPressed["ArrowUp"]) {
         socket.emit("move", { direction: -1 });
@@ -390,7 +347,6 @@ export default function Online() {
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
     
-    // console.log("Setting up paddle movement listeners ended");
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
@@ -410,7 +366,6 @@ export default function Online() {
     winnerRef.current = winner;
   }, [winner]);
 
-  // Draw game frame
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -422,14 +377,11 @@ export default function Online() {
 
     const draw = () => {
 
-      // Clear canvas
       ctx.clearRect(0, 0, width, height);
 
-      // Background
       ctx.fillStyle = "rgba(0,0,0,0.8)";
       ctx.fillRect(0, 0, width, height);
 
-      // Center dashed line
       ctx.strokeStyle = "rgba(255,255,255,0.5)";
       ctx.setLineDash([10]);
       ctx.beginPath();
@@ -437,13 +389,11 @@ export default function Online() {
       ctx.lineTo(width / 2, height);
       ctx.stroke();
 
-      // Draw ball
       ctx.fillStyle = theme.color;
       ctx.beginPath();
       ctx.arc(state.ball.x, state.ball.y, 8, 0, Math.PI * 2);
       ctx.fill();
 
-      // Draw paddles
       ctx.fillStyle = theme.color;
       ctx.beginPath();
       ctx.roundRect(0, state.paddles.left.y, 10, 90, 8);
@@ -453,7 +403,6 @@ export default function Online() {
       ctx.roundRect(width - 10, state.paddles.right.y, 10, 90, 8);
       ctx.fill();
 
-      // Draw power-up paddle
       if (state.powerUp.found && state.powerUp.visible) {
         ctx.save();
         const pulse = 0.6 + 0.4 * Math.sin(Date.now() / 300);
@@ -467,12 +416,11 @@ export default function Online() {
         ctx.roundRect(state.powerUp.x, state.powerUp.y, state.powerUp.width, state.powerUp.height, 6);
         ctx.fill();
 
-        ctx.restore(); // restore globalAlpha, shadows, etc.
+        ctx.restore();
       }
     };
 
     const loop = () => {
-      // console.log("Drawing frame");
       if (!canvasRef.current) return;
       draw();
       if (!winnerRef.current) {
@@ -485,7 +433,6 @@ export default function Online() {
       }
     };
     
-    // Cancel any existing animation frame before starting new loop
     if (rafRef.current) {
       cancelAnimationFrame(rafRef.current);
     }

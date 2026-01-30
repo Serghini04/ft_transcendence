@@ -1,4 +1,3 @@
-// gameGateway.ts
 import { FastifyInstance } from "fastify";
 import { Socket } from "socket.io";
 import { createRoom, createTournamentRoom, rooms, updateGame } from "./game.controller";
@@ -14,14 +13,13 @@ export const challengeRooms = new Map<string, any>(); // roomId -> { player1Id, 
 export const recentForfeits = new Map<number, { winnerId: number, gameType: string, timestamp: number }>();
 
 export const gameGateway = (namespace: any, fastify: FastifyInstance) => {
-  // ✅ Store fastify instance on namespace so we can access it later
+  //Store fastify instance on namespace so we can access it later
   namespace.fastify = fastify;
 
   const waitingPlayers = new Map<string, Socket>();
   const tournamentWaitingPlayers = new Map<string, any>(); // roomId -> { socket, userId, matchId, tournamentId }
 
   namespace.on("connection", (socket: any) => {
-    console.log(`🟢 ${socket.id} connected`);
     
     // Store user socket mapping if userId is available
     if (socket.handshake.auth.userId) {
@@ -38,7 +36,6 @@ export const gameGateway = (namespace: any, fastify: FastifyInstance) => {
           // Check if this user recently forfeited a game (within last 1 second)
           const recentForfeit = recentForfeits.get(userId);
           if (recentForfeit && Date.now() - recentForfeit.timestamp < 1000) {
-            console.log(`⚠️ User ${userId} rejoined after forfeit, sending game result`);
             
             // Send them the forfeit result
             socket.emit("rejoinAfterForfeit", {
@@ -65,7 +62,6 @@ export const gameGateway = (namespace: any, fastify: FastifyInstance) => {
             // Check if the waiting player is the same user
             const waitingUserId = waiting.data.userId;
             if (waitingUserId === userId) {
-              console.log(`⚠️ User ${userId} tried to match with themselves, keeping them in queue`);
               socket.emit("waiting");
               return;
             }
@@ -83,14 +79,10 @@ export const gameGateway = (namespace: any, fastify: FastifyInstance) => {
     
     // Handle joining a challenge room
     socket.on("joinChallengeRoom", async ({ roomId, userId }: any) => {
-      console.log(`🎮 ${userId} joining challenge room ${roomId}`);
       
-      // ✅ Check if this user recently forfeited a challenge game (within last 1 second)
       const recentForfeit = recentForfeits.get(userId);
       if (recentForfeit && recentForfeit.gameType === 'online' && Date.now() - recentForfeit.timestamp < 1000) {
-        console.log(`⚠️ User ${userId} rejoined after challenge forfeit, sending game result`);
         
-        // Send them the forfeit result
         socket.emit("rejoinAfterForfeit", {
           winnerId: recentForfeit.winnerId,
           loserId: userId,
@@ -113,7 +105,6 @@ export const gameGateway = (namespace: any, fastify: FastifyInstance) => {
       
       // Check if both players have connected
       if (challengeRoom.connectedSockets.length === 2) {
-        console.log(`✅ Both players connected to challenge room ${roomId}, starting game...`);
         
         // Remove from pending challenge rooms
         challengeRooms.delete(roomId);
@@ -122,7 +113,7 @@ export const gameGateway = (namespace: any, fastify: FastifyInstance) => {
         const [socket1, socket2] = challengeRoom.connectedSockets;
         await createRoom(socket1, socket2, "challenge", challengeRoom.options, namespace);
       } else {
-        console.log(`⏳ Waiting for other player to join challenge room ${roomId}`);
+        console.log(`Waiting for other player to join challenge room ${roomId}`);
         socket.emit("waiting");
       }
     });
@@ -135,18 +126,10 @@ export const gameGateway = (namespace: any, fastify: FastifyInstance) => {
       opponentId, 
       options 
     }: any) => {
-      console.log(`🏆 Tournament match join request:`, {
-        tournamentId,
-        matchId,
-        userId,
-        opponentId,
-        socketId: socket.id
-      });
       
       // Check if this user recently forfeited a tournament match (within last 30 seconds)
       const recentForfeit = recentForfeits.get(userId);
       if (recentForfeit && recentForfeit.gameType === 'tournament' && Date.now() - recentForfeit.timestamp < 30000) {
-        console.log(`⚠️ User ${userId} rejoined tournament after forfeit, sending game result`);
         
         // Send them the forfeit result
         socket.emit("rejoinAfterForfeit", {
@@ -163,16 +146,10 @@ export const gameGateway = (namespace: any, fastify: FastifyInstance) => {
       
       // Create unique room ID for this specific tournament match
       const roomId = `tournament-${tournamentId}-${matchId}`;
-      console.log(`🔑 Generated roomId: ${roomId}`);
       
       // Check if opponent is already waiting
       const waitingPlayer = tournamentWaitingPlayers.get(roomId);
-      console.log(`🔍 Checking waiting queue for roomId ${roomId}:`, {
-        hasWaitingPlayer: !!waitingPlayer,
-        waitingPlayerId: waitingPlayer?.userId,
-        currentPlayerId: userId,
-        allWaitingRooms: Array.from(tournamentWaitingPlayers.keys())
-      });
+      
       
       if (!waitingPlayer) {
         // First player to join - store and wait
@@ -184,28 +161,15 @@ export const gameGateway = (namespace: any, fastify: FastifyInstance) => {
           options
         });
         socket.emit("waiting");
-        console.log(`⏳ ${userId} (socket ${socket.id}) waiting for opponent in tournament match ${matchId}`);
-        console.log(`📊 Current waiting players:`, Array.from(tournamentWaitingPlayers.keys()));
       } else {
-        // Verify this is the correct opponent
-        console.log(`👥 Found waiting player ${waitingPlayer.userId}, current player ${userId}`);
         
         // Second player joined - start the match!
         tournamentWaitingPlayers.delete(roomId);
-        
-        console.log(`✅ Both players ready for tournament match ${matchId}, starting game...`);
-        console.log(`📊 Remaining waiting players:`, Array.from(tournamentWaitingPlayers.keys()));
-        
+                
         try {
           // Create the tournament game room
-          console.log(`🎮 Calling createTournamentRoom with:`, {
-            player1Socket: waitingPlayer.socket.id,
-            player2Socket: socket.id,
-            roomId,
-            tournamentId,
-            matchId
-          });
           
+
           await createTournamentRoom(
             waitingPlayer.socket,
             socket,
@@ -218,9 +182,8 @@ export const gameGateway = (namespace: any, fastify: FastifyInstance) => {
             }
           );
           
-          console.log(`✅ createTournamentRoom completed for ${roomId}`);
         } catch (error) {
-          console.error(`❌ Error creating tournament room:`, error);
+          console.error(`Error creating tournament room:`, error);
           socket.emit("error", { message: "Failed to create tournament match" });
           waitingPlayer.socket.emit("error", { message: "Failed to create tournament match" });
         }
@@ -258,7 +221,6 @@ export const gameGateway = (namespace: any, fastify: FastifyInstance) => {
 
       // If both players are ready, restart the game
       if (room.restartReady.left && room.restartReady.right) {
-        console.log(`🔄 Restarting game ${socket.data.roomId}...`);
         
         // Reset game state
         room.state.scores.left = 0;
@@ -291,12 +253,10 @@ export const gameGateway = (namespace: any, fastify: FastifyInstance) => {
 
         namespace.to(socket.data.roomId).emit("gameRestarted");
         
-        console.log(`✅ Game ${socket.data.roomId} restarted - Scores: ${room.state.scores.left}-${room.state.scores.right}`);
       }
     });
 
     socket.on("game:challenge:accept", async ({ challengeId }: any) => {
-      console.log(`✅ Challenge ${challengeId} accepted`);
       
       const challenge = pendingChallenges.get(challengeId);
       if (!challenge) {
@@ -323,30 +283,25 @@ export const gameGateway = (namespace: any, fastify: FastifyInstance) => {
       challenge.challengerSocket.emit("game:challenge:accepted", { challengeId, gameRoomId: roomId });
       challenge.challengedSocket.emit("game:challenge:accepted", { challengeId, gameRoomId: roomId });
       
-      console.log(`🎮 Challenge room ${roomId} created, waiting for both players to connect`);
       
       // Auto-cleanup after 1 minute if players don't connect
       setTimeout(() => {
         if (challengeRooms.has(roomId)) {
-          console.log(`⏰ Challenge room ${roomId} expired`);
           challengeRooms.delete(roomId);
         }
       }, 60000);
     });
     
     socket.on("game:challenge:decline", ({ challengeId }: any) => {
-      console.log(`❌ Challenge ${challengeId} declined`);
       
       const challenge = pendingChallenges.get(challengeId);
       if (challenge) {
         pendingChallenges.delete(challengeId);
         challenge.challengerSocket.emit("game:challenge:declined", { challengeId });
-        console.log(`Challenge ${challengeId} removed from pending`);
       }
     });
 
     socket.on("disconnect", async () => {
-      console.log(`🔴 ${socket.id} disconnected`);
       
       // Remove from userSocketMap
       if (socket.handshake.auth.userId) {
@@ -396,7 +351,6 @@ export const gameGateway = (namespace: any, fastify: FastifyInstance) => {
                   timestamp: Date.now()
                 });
                 
-                console.log(`📝 Stored forfeit for user ${disconnectedUserId}, winner: ${opponentUserId}`);
                 
                 const gameResult = {
                   gameId: roomId,
@@ -411,7 +365,6 @@ export const gameGateway = (namespace: any, fastify: FastifyInstance) => {
                 
                 await saveGameResult(db, gameResult);
                 kafkaProducerService.publishGameFinishedEvent(gameResult);
-                console.log("✅ Forfeit game result saved successfully");
                 
                 // If this is a tournament match, update tournament_matches table and advance winner
                 if (room.tournamentContext) {
@@ -427,13 +380,12 @@ export const gameGateway = (namespace: any, fastify: FastifyInstance) => {
                     player2Id: room.playerProfiles.right.id,
                   });
                   
-                  console.log("✅ Tournament match result recorded and winner advanced");
                 }
               } else {
-                console.error("❌ Database not available for saving forfeit game");
+                console.error("Database not available for saving forfeit game");
               }
             } catch (error) {
-              console.error("❌ Failed to save forfeit game result:", error);
+              console.error("Failed to save forfeit game result:", error);
             }
           }
 
@@ -443,7 +395,6 @@ export const gameGateway = (namespace: any, fastify: FastifyInstance) => {
             gameActive: gameActive, // flag to indicate if game was active
           });
 
-          // ✅ FIX 2: Clear the room-specific interval
           if (room.intervalId) {
             clearInterval(room.intervalId);
           }
