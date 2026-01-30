@@ -4,6 +4,30 @@ import { GameHistoryModel } from '../models/history.model.js';
 import { nanoid } from 'nanoid';
 
 export async function userRoutes(fastify: FastifyInstance) {
+  fastify.get('/users/:userId', async (request: FastifyRequest<{
+    Params: { userId: string }
+  }>, reply: FastifyReply) => {
+    const { userId } = request.params;
+
+    try {
+      const user = UserModel.findById(userId);
+      if (!user) {
+        return reply.code(404).send({ error: 'User not found' });
+      }
+      
+      return reply.code(200).send({ 
+        user: {
+          id: user.id || user.userId,
+          username: user.username || user.name,
+          rating: user.rating
+        }
+      });
+    } catch (error) {
+      fastify.log.error(error);
+      return reply.code(500).send({ error: 'Failed to get user' });
+    }
+  });
+
   fastify.post('/users', async (request: FastifyRequest<{
     Body: { username: string }
   }>, reply: FastifyReply) => {

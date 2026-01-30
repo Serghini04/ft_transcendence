@@ -87,6 +87,23 @@ export interface GameHistory {
 export class TicTacAPI {
   
 
+  static async GetUserById(userId: string): Promise<{ exists: boolean; user?: User }> {
+    const url = `${API_BASE_URL}/users/${userId}`;
+    const response = await authenticatedFetch(url, { method: 'GET' });
+    
+    if (response.status === 404) {
+      return { exists: false };
+    }
+    
+    if (!response.ok) {
+      const text = await response.text();
+      throw new Error(`Failed to get user: ${response.status} - ${text}`);
+    }
+
+    const data = await response.json();
+    return { exists: true, user: data.user };
+  }
+
   static async CheckUserExists(username: string): Promise<{ exists: boolean; user?: User }> {
 
     const url = `${API_BASE_URL}/users/exists/${encodeURIComponent(username)}`;

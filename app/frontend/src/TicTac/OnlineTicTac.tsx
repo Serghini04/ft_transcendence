@@ -13,11 +13,8 @@ interface OutletContextType {
 const OnlineTicTac = () => {
   const { isSidebarOpen } = useOutletContext<OutletContextType>();
   
-  const { token } = UseTokenStore();
   const { user: authUser } = UseUserStore();
   const [user, setUser] = useState<User | null>(null);
-
-  const usernameToUse = authUser?.name ?? '';
 
   const {
     currentGame,
@@ -32,48 +29,37 @@ const OnlineTicTac = () => {
   } = useOnlineGame(user);
 
   useEffect(() => {
-    if (!authUser || user) return;
-
-    if (!usernameToUse || usernameToUse.trim().length < 3) {
-      return;
-    }
-
+    if (!authUser?.id || user) return;
     handleLogin();
-  }, [authUser]);
+  }, [authUser?.id]);
 
   const handleLogin = async () => {
-    
+    if (!authUser?.id) return;
 
     try {
-      const existsResp = await TicTacAPI.CheckUserExists(usernameToUse);
+      const existsResp = await TicTacAPI.GetUserById(authUser.id.toString());
 
-      let newUser: User | undefined;
       if (existsResp.exists && existsResp.user) {
-        newUser = existsResp.user;
+        setUser(existsResp.user);
       } else {
-        const created = await fetch(`/api/users/create`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ username: usernameToUse }),
-          credentials: 'include'
-        });
-
-        if (!created.ok) {
-          const text = await created.text();
-          throw new Error(`Failed to create user: ${created.status} - ${text}`);
-        }
-
-        const body = await created.json();
-        newUser = body.user as User;
+        console.warn(`User ID ${authUser.id} not found in tictac backend. Waiting for Kafka sync...`);
       }
-
-      if (!newUser) throw new Error('User not returned from API');
-
-      // setUser(newUser);
     } catch (err) {
-      console.error('Failed to login:', err);
+      console.error('Failed to get user:', err);
     }
   };
+
+  // Don't render until user is loaded
+  if (!user) {
+    return (
+      <div className={`h-[calc(100vh-120px)] flex items-center justify-center bg-[rgba(15,26,36,0.5)] md:rounded-tl-4xl`}>
+        <div className="text-white text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-400 mx-auto mb-4"></div>
+          <p>Loading player data...</p>
+        </div>
+      </div>
+    );
+  }
 
 
   return <TicTacGame 

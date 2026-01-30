@@ -71,8 +71,10 @@ export interface DBGame {
 }
 
 export interface DBUser {
-  userId: string;
-  name: string;
+  id?: string;
+  userId?: string;
+  username?: string;
+  name?: string;
   rating: number;
   created_at: number;
 }

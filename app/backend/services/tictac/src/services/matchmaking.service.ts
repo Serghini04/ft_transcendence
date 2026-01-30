@@ -5,7 +5,6 @@ import { UserModel } from '../models/user.model.js';
 export class MatchmakingService {
   private static queue: Map<string, MatchmakingPlayer> = new Map();
   private static readonly SKILL_RANGE = parseInt(process.env.SKILL_RANGE || '100');
-  private static readonly TIMEOUT = parseInt(process.env.MATCHMAKING_TIMEOUT || '60000');
 
   static addToQueue(userId: string, username: string, socketId: string): {
     success: boolean;
@@ -114,17 +113,8 @@ export class MatchmakingService {
   }
 
   static clearExpired(): number {
-    const now = Date.now();
-    let cleared = 0;
-
-    for (const [userId, player] of this.queue.entries()) {
-      if (now - player.joinedAt > this.TIMEOUT) {
-        this.queue.delete(userId);
-        cleared++;
-      }
-    }
-
-    return cleared;
+    // No timeout - players can search indefinitely
+    return 0;
   }
 
   static processQueue(): Array<{ game: GameState; player1: MatchmakingPlayer; player2: MatchmakingPlayer }> {

@@ -68,8 +68,8 @@ export class UserModel {
     const winRate = totalGames > 0 ? (wins / totalGames) * 100 : 0;
 
     return {
-      userId: user.userId,
-      username: user.name,
+      userId: user.id || user.userId || '',
+      username: user.username || user.name || '',
       totalGames,
       wins,
       losses,
